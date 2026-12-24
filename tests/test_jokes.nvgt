@@ -26,7 +26,7 @@ void main() {
 
 	check(joke_count() == JOKES_MADE, "joke count " + joke_count() + " matches " + JOKES_MADE);
 	check(joke_count() >= 800, "at least 800 jokes, found " + joke_count());
-	check(g_cats.length() == 20, "20 categories, found " + g_cats.length());
+	check(g_cats.length() == 21, "21 categories, found " + g_cats.length());
 	int[] per_who = {0, 0, 0};
 	for (uint c = 0; c < g_cats.length(); c++) {
 		Category@ cat = g_cats[c];
