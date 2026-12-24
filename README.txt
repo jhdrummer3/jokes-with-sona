@@ -1,4 +1,4 @@
-Jokes with Sona, version 1.3.0
+Jokes with Sona, version 1.4.0
 Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
 For Windows (NVDA), Linux and Sona (Linda or Orca), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -6,7 +6,7 @@ Primary owners: Joshua Hildebrand and Carol Weeks
 
 WHAT IT IS
 ----------
-1114 jokes in 21 categories. Each joke is told one part at a time: you hear
+1196 jokes in 22 categories. Each joke is told one part at a time: you hear
 the setup, take a moment to guess, and press Enter for the punchline. A
 rimshot plays after the punchline: ba-dum-tss.
 
@@ -22,17 +22,17 @@ And always the motto: Jokes with Sona, because everyone needs a laugh.
 
 THE JOKES
 ---------
-Jokes for kids (377): Knock-Knock Jokes, Animal Jokes, School Jokes, Food
-Jokes, Riddles, and Holiday and Season Jokes.
+Jokes for kids (426): Knock-Knock Jokes, Animal Jokes, School Jokes, Food
+Jokes, Riddles, and Holiday and Season Jokes (Christmas, New Year, Valentine's Day, Easter, the Fourth of July, Halloween, Thanksgiving and more).
 Jokes for everyone (599): Dad Jokes and Puns, One-Liners, Science and
 Space, Computers and Technology, Work and Office, Doctor Doctor, Sports
 Games and Music, Musicians Bands and Choirs (music theory, drummers, piano, band life
 and choir rehearsal), Every Kind of Music (rock, country, jazz,
 classical, rap, opera, blues, metal, bluegrass, gospel and more), Words Money and Everyday Life, and Country and Redneck
 Jokes (you might be a redneck if...).
-Grown-up jokes (138): Marriage Dating and Romance, Getting Older, Walks Into
-a Bar, and Grown-Up Humor. These are off until you say you are 18 or older.
-They are adult humor, but nothing too rude.
+Grown-up jokes (171): Marriage Dating and Romance, Getting Older, Walks Into
+a Bar, Grown-Up Humor, and Bedroom Humor (sex jokes and cheeky double
+meanings). These are off until you say you are 18 or older.
 
 Every joke was written for Jokes with Sona or is an old folk joke. There are
 no jokes about disability, race, religion or anyone's looks.
@@ -45,6 +45,11 @@ grown-up joke.
 Jokes for kids, Jokes for everyone, Grown-up jokes: choose a category, or
 Mix them all. A category starts at the first joke you haven't heard.
 My favorites: the jokes you marked with F.
+My jokes: type in jokes of your own. Add a joke asks for the setup, then
+the punchline (leave it empty for a one-liner), then whether it is for
+everyone or grown-ups only. You can hear them, change them or delete them,
+and they also come up in Tell me a joke and Search. They are kept in
+my_jokes.txt in the app's settings folder. On a phone this needs a keyboard.
 Search: type a word, like pizza or teacher. On a phone, choose a topic.
 Settings: grown-up jokes on or off, the punchline waits for you or comes
 by itself after a pause, the rimshot on or off, volume, and Start fresh,

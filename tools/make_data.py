@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WHO = {"kids": 0, "family": 1, "adult": 2}
 # The order the categories show in the app: kids first, grown-ups last.
 ORDER = ["knock", "animals", "school", "food", "riddles", "holidays", "dad", "oneliners",
-         "science", "tech", "work", "doctor", "sports", "musicians", "genres", "words", "redneck", "marriage", "aging", "bar", "grownup"]
+         "science", "tech", "work", "doctor", "sports", "musicians", "genres", "words", "redneck", "marriage", "aging", "bar", "grownup", "bedroom"]
 
 
 def clean(text):

@@ -17,6 +17,7 @@ void main() {
 	load_jokes();
 	load_settings();
 	load_progress();
+	load_my_jokes();
 	g_screen.setup(show_window(APP_NAME));
 	g_screen.heading = APP_NAME;
 	touch_setup();

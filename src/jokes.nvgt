@@ -6,6 +6,10 @@
 const int WHO_KIDS = 0;
 const int WHO_FAMILY = 1;
 const int WHO_ADULT = 2;
+// Jokes you typed in yourself (My jokes). They are not in the kids, everyone
+// or grown-up menus, and never the joke of the day.
+const int WHO_MINE = 3;
+const int WHO_MINE_ADULT = 4;   // your own grown-up jokes: hidden while grown-up jokes are off
 
 class Category {
 	string id;
@@ -56,7 +60,8 @@ int find_key(const string&in key) {
 	return -1;
 }
 
-bool cat_allowed(Category@ c) { return c.who != WHO_ADULT || g_grownups; }
+bool is_grownup_who(int who) { return who == WHO_ADULT || who == WHO_MINE_ADULT; }
+bool cat_allowed(Category@ c) { return !is_grownup_who(c.who) || g_grownups; }
 bool joke_allowed(int i) { return cat_allowed(cat_of(i)); }
 
 // ---- How a joke is told ----
@@ -210,7 +215,7 @@ int first_unheard(int[]@ list) {
 // grown-up joke, and it changes at midnight.
 int joke_of_day(int day) {
 	int[] safe;
-	for (int i = 0; i < joke_count(); i++) if (cat_of(i).who != WHO_ADULT) safe.insert_last(i);
+	for (int i = 0; i < joke_count(); i++) if (cat_of(i).who == WHO_KIDS || cat_of(i).who == WHO_FAMILY) safe.insert_last(i);
 	uint h = uint(day) * 2654435761;
 	h ^= h >> 13;
 	h *= 2246822519;
@@ -273,4 +278,111 @@ void save_favs() {
 void forget_heard() {
 	g_heard.delete_all();
 	save_heard();
+}
+
+// ---- My jokes: jokes you type in yourself ----
+// Kept in my_jokes.txt, one joke per line:  0 or 1 | setup | punchline
+// (1 means grown-ups only). They are added after the jokebook's own jokes,
+// in two categories of their own, so heard and favorites work the same way.
+
+class MyJoke {
+	string setup;
+	string punch;
+	bool grownup = false;
+}
+
+MyJoke@[] g_mine;
+int g_book_jokes = -1;   // how many jokes the jokebook has, before yours
+int g_book_cats = -1;
+
+string my_jokes_path() { return g_folder + "/my_jokes.txt"; }
+
+// A | would break the file, and new lines would break a joke in two.
+string tidy_text(const string&in text) {
+	string t = text.replace("|", "/", true).replace("\r", " ", true).replace("\n", " ", true);
+	return t.trim_whitespace();
+}
+
+void load_my_jokes() {
+	g_mine.resize(0);
+	string[]@ ls = read_lines(my_jokes_path());
+	for (uint k = 0; k < ls.length(); k++) {
+		string[]@ p = ls[k].split("|");
+		if (p.length() < 2) continue;
+		MyJoke m;
+		m.grownup = p[0].trim_whitespace() == "1";
+		m.setup = p[1].trim_whitespace();
+		m.punch = p.length() > 2 ? p[2].trim_whitespace() : "";
+		if (!m.setup.empty()) g_mine.insert_last(m);
+	}
+	rebuild_my_jokes();
+}
+
+void save_my_jokes() {
+	string text = "";
+	for (uint k = 0; k < g_mine.length(); k++)
+		text += (g_mine[k].grownup ? "1" : "0") + " | " + g_mine[k].setup + " | " + g_mine[k].punch + "\n";
+	file_put_contents(my_jokes_path(), text);
+	rebuild_my_jokes();
+}
+
+// Puts your jokes into the book again after one is added, changed or deleted.
+void rebuild_my_jokes() {
+	if (g_book_jokes < 0) {
+		g_book_jokes = joke_count();
+		g_book_cats = int(g_cats.length());
+	}
+	g_setup.resize(g_book_jokes);
+	g_punch.resize(g_book_jokes);
+	g_cat_of.resize(g_book_jokes);
+	g_cats.resize(g_book_cats);
+	for (int pass = 0; pass < 2; pass++) {
+		bool adult = pass == 1;
+		if (adult) add_category("mine_adult", "My Grown-Up Jokes", WHO_MINE_ADULT, "Grown-up jokes you typed in yourself");
+		else add_category("mine", "My Jokes", WHO_MINE, "Jokes you typed in yourself");
+		for (uint k = 0; k < g_mine.length(); k++) if (g_mine[k].grownup == adult) j(g_mine[k].setup, g_mine[k].punch);
+	}
+}
+
+// Returns false if that joke is already in the book or in your jokes.
+bool add_my_joke(const string&in setup, const string&in punch, bool grownup) {
+	string s = tidy_text(setup);
+	if (s.empty() || find_setup(s) >= 0) return false;
+	MyJoke m;
+	m.setup = s;
+	m.punch = tidy_text(punch);
+	m.grownup = grownup;
+	g_mine.insert_last(m);
+	save_my_jokes();
+	return true;
+}
+
+// The joke with this first line, in the whole book, or -1.
+int find_setup(const string&in setup) {
+	string want = setup.lower().trim_whitespace();
+	for (int i = 0; i < joke_count(); i++) if (g_setup[i].lower() == want) return i;
+	return -1;
+}
+
+void delete_my_joke(int k) {
+	if (k < 0 || k >= int(g_mine.length())) return;
+	g_mine.remove_at(k);
+	save_my_jokes();
+}
+
+// Where your joke number k is in the book now, or -1.
+int my_joke_index(int k) {
+	if (k < 0 || k >= int(g_mine.length())) return -1;
+	string id = g_mine[k].grownup ? "mine_adult" : "mine";
+	return find_key(id + ":" + g_mine[k].setup);
+}
+
+// Your jokes you can hear now, in the order you added them.
+int[]@ my_jokes_list() {
+	int[] res;
+	for (uint k = 0; k < g_mine.length(); k++) {
+		int i = my_joke_index(k);
+		if (i >= 0 && joke_allowed(i)) res.insert_last(i);
+	}
+	return res;
 }

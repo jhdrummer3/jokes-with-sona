@@ -1,4 +1,4 @@
-# holidays | Holiday and Season Jokes | kids | Christmas, Halloween, Thanksgiving, Easter and more
+# holidays | Holiday and Season Jokes | kids | Christmas, New Year, Valentine's Day, Easter, the Fourth of July, Halloween, Thanksgiving and more
 What do you call Santa's helpers? | Subordinate clauses!
 What do snowmen eat for breakfast? | Frosted Flakes!
 Why is Christmas just like a day at the office? | You do all the work and the guy in the red suit gets all the credit!
@@ -48,3 +48,53 @@ How do you fix a broken jack-o'-lantern? | With a pumpkin patch!
 What did the bat say to its Halloween date? | You're fang-tastic!
 Why didn't the ghost go to the Halloween party? | He had no body to go with! Okay, a skeleton told me that one.
 What do birds say on Halloween? | Trick or tweet!
+# Added in 1.4.0: more holidays, all through the year.
+What does Santa say when he works in his garden? | Hoe, hoe, hoe!
+Why does Santa have three gardens? | So he can hoe, hoe, hoe all day long!
+What do you call a cat on the beach at Christmas? | Sandy Claws!
+What kind of photos do elves take? | Elf-ies!
+What do you call a reindeer with no eyes? | No idea!
+How do Christmas angels greet each other? | Halo there!
+What do snowmen call their kids? | Chill-dren!
+Why was the snowman looking through the carrots? | He was picking his nose!
+What do you call a broke Santa? | Saint Nickel-less!
+Why did the Christmas tree go to the barber? | It needed a trim!
+What do you get when you cross a snowman and a vampire? | Frostbite!
+What did one ornament say to the other? | Stop hanging around!
+Where do snowmen keep their money? | In a snow bank!
+What do you call a kid who doesn't believe in Santa? | A rebel without a Claus!
+How did the ornament get addicted to Christmas? | It was hooked on trees its whole life!
+What do sheep say to each other at Christmas? | Merry Christmas to ewe!
+Why did the turkey join the band? | It had the drumsticks!
+What did the turkey say to the computer? | Google, google, google!
+Why did the cranberries turn red? | They saw the turkey dressing!
+What do you get when you cross a turkey with a banjo? | A turkey that plucks itself!
+What does a pumpkin pie say after Thanksgiving dinner? | I'm feeling a little whipped!
+How do you make a skeleton laugh? | Tickle its funny bone!
+What do ghosts put on their bagels? | Scream cheese!
+What is a vampire's favorite holiday? | Fangsgiving!
+Where does a ghost go on vacation? | Mali-boo!
+Why did Dracula take cold medicine? | To stop his coffin!
+What did the mummy say to the detective? | Let's wrap this case up!
+Why did the Easter egg hide? | It was a little chicken!
+How does the Easter Bunny stay in shape? | Lots of eggs-ercise and hare-obics!
+What kind of jewelry does the Easter Bunny wear? | Fourteen-carrot gold!
+What did the rabbit say to the carrot? | It's been nice gnawing you!
+What did the boy octopus say to the girl octopus on Valentine's Day? | Can I hold your hand, hand, hand, hand, hand, hand, hand, hand?
+What did the pencil say to the paper on Valentine's Day? | I dot my i's on you!
+What did the bee say on Valentine's Day? | You're bee-utiful, honey!
+What do you call two birds in love? | Tweethearts!
+What did the drum say to the other drum on Valentine's Day? | My heart beats for you!
+Why did the rainbow skip school on Saint Patrick's Day? | It had a pot of gold to find!
+What do you call a leprechaun's vacation home? | A lepre-condo!
+Why are leprechauns so hard to get along with? | They're always a little short with you!
+What did one firecracker say to the other? | My pop is bigger than your pop!
+What's a firework's favorite subject in school? | Spark-ology!
+What did the New Year's Eve party guest say at midnight? | I haven't seen you since last year!
+Why should you put your calendar in the freezer on New Year's Eve? | To start the year off cool!
+What is a good New Year's resolution for a cat? | To stop knocking things off the table. Starting next year!
+What did the groundhog say when he saw his shadow? | Six more weeks of winter? I'm going back to bed!
+What did one April Fool say to the other? | I can't believe you fell for that!
+Why did the mom bring a ladder to Mother's Day brunch? | She heard the pancakes were stacked high!
+Why did the teacher wear sunglasses on the first day of summer? | Her students were so bright!
+What do you call the first day of fall? | Leaf-off day!
