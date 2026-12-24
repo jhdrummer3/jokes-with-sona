@@ -1,4 +1,4 @@
-Jokes with Sona, version 1.0.2
+Jokes with Sona, version 1.1.0
 Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
 For Windows (NVDA), Linux and Sona (Linda or Orca), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -6,7 +6,7 @@ Primary owners: Joshua Hildebrand and Carol Weeks
 
 WHAT IT IS
 ----------
-903 jokes in 18 categories. Each joke is told one part at a time: you hear
+962 jokes in 19 categories. Each joke is told one part at a time: you hear
 the setup, take a moment to guess, and press Enter for the punchline. A
 rimshot plays after the punchline: ba-dum-tss.
 
@@ -24,9 +24,10 @@ THE JOKES
 ---------
 Jokes for kids (377): Knock-Knock Jokes, Animal Jokes, School Jokes, Food
 Jokes, Riddles, and Holiday and Season Jokes.
-Jokes for everyone (388): Dad Jokes and Puns, One-Liners, Science and
+Jokes for everyone (447): Dad Jokes and Puns, One-Liners, Science and
 Space, Computers and Technology, Work and Office, Doctor Doctor, Sports
-Games and Music, and Words Money and Everyday Life.
+Games and Music, Words Money and Everyday Life, and Country and Redneck
+Jokes (you might be a redneck if...).
 Grown-up jokes (138): Marriage Dating and Romance, Getting Older, Walks Into
 a Bar, and Grown-Up Humor. These are off until you say you are 18 or older.
 They are adult humor, but nothing too rude.
