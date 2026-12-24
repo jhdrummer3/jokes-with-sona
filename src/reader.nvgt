@@ -1,4 +1,4 @@
-// Sona Jokebook: the joke reader. It tells one joke at a time and waits for
+// Jokes with Sona: the joke reader. It tells one joke at a time and waits for
 // you before the punchline, so you get a moment to guess.
 //
 // Keys: Enter, Space or Down arrow: the next part of the joke, then the next

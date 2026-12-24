@@ -1,4 +1,4 @@
-Sona Jokebook, version 1.0.0
+Jokes with Sona, version 1.0.1
 Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
 For Windows (NVDA), Linux and Sona (Linda or Orca), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -25,7 +25,7 @@ Grown-up jokes (138): Marriage Dating and Romance, Getting Older, Walks Into
 a Bar, and Grown-Up Humor. These are off until you say you are 18 or older.
 They are adult humor, but nothing too rude.
 
-Every joke was written for Sona Jokebook or is an old folk joke. There are
+Every joke was written for Jokes with Sona or is an old folk joke. There are
 no jokes about disability, race, religion or anyone's looks.
 
 THE MAIN MENU
@@ -66,13 +66,13 @@ TalkBack, or always the phone's own voice.
 
 INSTALLING
 ----------
-Sona and other Linux: run sona/install-local.sh. Sona Jokebook appears in
+Sona and other Linux: run sona/install-local.sh. Jokes with Sona appears in
 the menu under Games. Daily Updater keeps it up to date.
-Windows: unzip SonaJokebook-Windows.zip and run SonaJokebook.exe.
-Android: install SonaJokebook.apk.
+Windows: unzip JokesWithSona-Windows.zip and run JokesWithSona.exe.
+Android: install JokesWithSona.apk.
 
 Your favorites, the jokes you have heard and your settings are kept in
-the SonaGroop/SonaJokebook folder of your user settings.
+the SonaGroop/JokesWithSona folder of your user settings.
 
 FOR MAKERS
 ----------

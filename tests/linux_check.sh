@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Uses Sona Jokebook in a private test setup: its own runtime folder, home,
+# Uses Jokes with Sona in a private test setup: its own runtime folder, home,
 # D-Bus session, hidden display (Xvfb :89), silent sound server and a
 # stand-in for Linda. Nothing reaches your screen, speakers or the screen
 # reader you are using.
@@ -7,18 +7,18 @@
 # the day, a knock-knock joke, searches, turns on grown-up jokes, and quits.
 # Pictures go to tests/shots/.
 # Run: nix-shell -p 'python3.withPackages(p:[p.pygobject3])' dbus xvfb pulseaudio xdotool imagemagick --run tests/linux_check.sh
-# It tests result/bin/sona-jokebook, so run nix-build first.
+# It tests result/bin/jokes-with-sona, so run nix-build first.
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-APP=${APP:-$HERE/result/bin/sona-jokebook}
+APP=${APP:-$HERE/result/bin/jokes-with-sona}
 if [ -z "${JB_PRIVATE:-}" ]; then
-  T=$(mktemp -d /tmp/jbtest.XXXX); mkdir -p "$T/run" "$T/home"; chmod 700 "$T/run"
+  T=$(mktemp -d /tmp/jwstest.XXXX); mkdir -p "$T/run" "$T/home"; chmod 700 "$T/run"
   unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
   JB_PRIVATE=1 XDG_RUNTIME_DIR="$T/run" HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_DATA_HOME="$T/home/.local/share" \
     APP="$APP" T="$T" HERE="$HERE" dbus-run-session -- "$0"; rc=$?
   rm -rf "$T"; exit $rc
 fi
-case "$XDG_RUNTIME_DIR" in /tmp/jbtest.*) ;; *) echo "Not in the private setup, stopping."; exit 1;; esac
+case "$XDG_RUNTIME_DIR" in /tmp/jwstest.*) ;; *) echo "Not in the private setup, stopping."; exit 1;; esac
 SHOTS=$HERE/tests/shots; mkdir -p "$SHOTS"
 LOG=$T/spoken.txt; : > "$LOG"
 printf 'pcm.!default { type null }\n' > "$T/asound.conf"; export ALSA_CONFIG_PATH=$T/asound.conf
@@ -75,7 +75,7 @@ fail=0
 cp "$LOG" "$SHOTS/spoken.txt"
 echo "--- spoken (last 30)"; tail -n 30 "$LOG"
 echo "--- app log"; tail -5 "$T/app.log"
-D=$XDG_DATA_HOME/SonaGroop/SonaJokebook
+D=$XDG_DATA_HOME/SonaGroop/JokesWithSona
 grep -q "903 jokes" "$LOG" || { echo "MISSING: welcome"; fail=1; }
 grep -q "Random jokes" "$LOG" || { echo "MISSING: random jokes"; fail=1; }
 grep -q "Added to your favorites" "$LOG" || { echo "MISSING: favorite"; fail=1; }

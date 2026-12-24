@@ -1,4 +1,4 @@
-// Sona Jokebook pictures, mouse and computer touch screens.
+// Jokes with Sona pictures, mouse and computer touch screens.
 // Everything is spoken too; the pictures are for people who can see.
 // Menus and the buttons under a joke can be clicked or tapped.
 // Adapted from Words with Cristy & Marshall's screen.
@@ -84,7 +84,7 @@ class Screen {
 	int height = 720;
 	bool ready = false;
 	timer settle;
-	string heading = "Sona Jokebook";
+	string heading = "Jokes with Sona";
 	string subheading = "";
 
 	void setup(game_window@ w) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns the jokes in jokes/*.txt into src/joke_data.nvgt for Sona Jokebook.
+"""Turns the jokes in jokes/*.txt into src/joke_data.nvgt for Jokes with Sona.
 
 The jokes are built into the program (Android has no loose files), so run this
 after changing any joke file:  python3 tools/make_data.py

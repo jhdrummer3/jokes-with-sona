@@ -1,4 +1,4 @@
-// Sona Jokebook: the jokes and what you have done with them. No screen or
+// Jokes with Sona: the jokes and what you have done with them. No screen or
 // keys here, so tests/test_jokes.nvgt can check all of it.
 // The jokes themselves are in src/joke_data.nvgt, made from jokes/*.txt
 // by tools/make_data.py.

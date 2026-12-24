@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Make every Sona Jokebook sound: 24-bit, 48,000 Hz, stereo, uncompressed WAV.
+"""Make every Jokes with Sona sound: 24-bit, 48,000 Hz, stereo, uncompressed WAV.
 
 This began as Holiday Season Fun's sound maker, then Words with Cristy &
-Marshall's; Sona Jokebook uses the sounds in JOKEBOOK below, with its own
+Marshall's; Jokes with Sona uses the sounds in JOKEBOOK below, with its own
 rimshot, door knock, drum roll and giggle chime.
 
 Every sound is made here from scratch (no recordings), so they are all free
@@ -931,7 +931,7 @@ WORD_FUN = ["menu_move.wav", "menu_select.wav", "menu_edge.wav", "menu_open.wav"
             "clue.wav", "slip.wav", "whoosh.wav", "catch.wav", "miss.wav", "time_up.wav", "crash.wav", "footsteps.wav"]
 
 
-# ---- Sona Jokebook ----
+# ---- Jokes with Sona ----
 
 def drum(freq, sec, vol=0.6, rate=14.0):
     """A tom or kick: a falling sine with a click."""

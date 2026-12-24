@@ -1,4 +1,4 @@
-// Speech and phone touch for Sona Jokebook (Android, and phone-style gestures
+// Speech and phone touch for Jokes with Sona (Android, and phone-style gestures
 // on a computer touch screen when chosen in Settings).
 // Adapted from Paw Haven and Arrow Shooter, where it was tested with TalkBack.
 // Each gesture presses the same key a keyboard player would press, so the
@@ -88,7 +88,7 @@ void say(const string&in text, bool interrupt = true) {
 }
 
 string android_speech_path() {
-	return get_preferences_path("SonaGroop", "SonaJokebook") + "/android_speech.cfg";
+	return get_preferences_path("SonaGroop", "JokesWithSona") + "/android_speech.cfg";
 }
 
 bool talkback_is_running() {

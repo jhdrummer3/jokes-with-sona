@@ -17,7 +17,7 @@ void check(bool ok, const string&in what) {
 }
 
 void main() {
-	g_folder = get_preferences_path("SonaGroop", "SonaJokebookTest");
+	g_folder = get_preferences_path("SonaGroop", "JokesWithSonaTest");
 	if (!directory_exists(g_folder)) directory_create(g_folder);
 	file_delete(g_folder + "/heard.txt");
 	file_delete(g_folder + "/favorites.txt");

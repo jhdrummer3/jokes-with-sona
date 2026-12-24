@@ -1,4 +1,4 @@
-The jokes in Sona Jokebook, one file per category.
+The jokes in Jokes with Sona, one file per category.
 
 The first line of each file:
   # id | Category name | who | what it is about
@@ -17,6 +17,6 @@ Blank lines and lines starting with # are skipped.
 After changing a file, run: python3 tools/make_data.py
 It checks for repeats and writes src/joke_data.nvgt.
 
-Every joke here was written for Sona Jokebook or is an old folk joke
+Every joke here was written for Jokes with Sona or is an old folk joke
 that has been told for generations; none is copied from a book or site.
 No jokes about disability, race, religion or anyone's looks.

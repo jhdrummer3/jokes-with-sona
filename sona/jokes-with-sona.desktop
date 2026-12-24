@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Sona Jokebook
-GenericName=Jokebook
+Name=Jokes with Sona
+GenericName=Jokes
 Comment=Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
-Exec=sona-jokebook
+Exec=jokes-with-sona
 Icon=face-laugh
 Terminal=false
 Categories=Game;Amusement;

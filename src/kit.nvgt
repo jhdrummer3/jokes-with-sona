@@ -1,4 +1,4 @@
-// Sona Jokebook: small helpers every part uses. Sounds, keys and waiting.
+// Jokes with Sona: small helpers every part uses. Sounds, keys and waiting.
 
 sound@[] g_shots;
 

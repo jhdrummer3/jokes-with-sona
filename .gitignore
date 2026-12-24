@@ -1,7 +1,7 @@
 # Built programs and local test output
 *.exe
 *.zip
-SonaJokebook/
+JokesWithSona/
 dist/
 build/
 *.tar.gz

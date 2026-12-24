@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds SonaJokebook.apk with NVGT on NixOS.
+# Builds JokesWithSona.apk with NVGT on NixOS.
 # Needs: the Android SDK from ~/open-world-android/android/sdk.nix, NVGT in
 # ~/Downloads/nvgt, and the signing key ~/.nvgt_android.keystore (made by
 # NVGT; keep it, or updates will not install over the old app).
@@ -21,6 +21,6 @@ nix-shell "$SDKNIX" --run '
   chmod +x "$S/build-tools/35.0.0/aapt2"
   export ANDROID_HOME=$S ANDROID_SDK_ROOT=$S
   export LD_LIBRARY_PATH=$(nix-build "<nixpkgs>" -A dbus.lib --no-out-link)/lib:$(nix-build "<nixpkgs>" -A libarchive.lib --no-out-link)/lib
-  ~/Downloads/nvgt/nvgt -c -pandroid sona_jokebook.nvgt
+  ~/Downloads/nvgt/nvgt -c -pandroid jokes_with_sona.nvgt
 '
-ls -la SonaJokebook.apk
+ls -la JokesWithSona.apk

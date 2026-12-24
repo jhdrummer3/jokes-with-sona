@@ -1,6 +1,6 @@
-# Sona Jokebook for Sona and other Linux systems,
+# Jokes with Sona for Sona and other Linux systems,
 # packaged with Nix. Uses the ready-built Linux version
-# (SonaJokebook-Linux.tar.gz, made with "nvgt -c -plinux sona_jokebook.nvgt"), and
+# (JokesWithSona-Linux.tar.gz, made with "nvgt -c -plinux jokes_with_sona.nvgt"), and
 # gives it the libraries it needs. Speech goes to the running screen reader:
 # Linda answers the Orca speak service the program uses, and so does Orca.
 # With no screen reader running, it speaks through speech-dispatcher.
@@ -10,16 +10,16 @@
 , libpulseaudio, alsa-lib, pipewire, speechd-minimal, udev, libdecor }:
 
 let
-  version = "1.0.0";
+  version = "1.0.1";
   libs = [ dbus.lib libarchive.lib libx11 libxext libxcursor libxi libxrandr
     libxfixes libxscrnsaver libxrender libxinerama libxkbcommon wayland libGL
     libpulseaudio alsa-lib pipewire speechd-minimal udev.out libdecor ];
 in stdenv.mkDerivation {
-  pname = "sona-jokebook";
+  pname = "jokes-with-sona";
   inherit version;
   src = if bundle != null then bundle else fetchurl {
-    url = "https://github.com/sona-groop/sona-jokebook/releases/download/v${version}/SonaJokebook-Linux.tar.gz";
-    hash = "sha256-SsI8V1WRkhCVnepAq5v6BrWl+WQxmPB67Tq7hmm1kiE=";
+    url = "https://github.com/sona-groop/jokes-with-sona/releases/download/v${version}/JokesWithSona-Linux.tar.gz";
+    hash = "sha256-mqDc2xVt8FZZfvg9RB5PtkZ2UUTU98rC/THBpKu+fME=";
   };
   sourceRoot = ".";
   nativeBuildInputs = [ makeWrapper ];
@@ -28,20 +28,20 @@ in stdenv.mkDerivation {
   dontPatchELF = true;
   installPhase = ''
     runHook preInstall
-    mkdir -p $out/share/sona-jokebook $out/bin $out/share/applications
-    cp -r SonaJokebook sounds fonts README.txt $out/share/sona-jokebook/
-    chmod +x $out/share/sona-jokebook/SonaJokebook
-    makeWrapper $out/share/sona-jokebook/SonaJokebook $out/bin/sona-jokebook \
-      --chdir $out/share/sona-jokebook \
+    mkdir -p $out/share/jokes-with-sona $out/bin $out/share/applications
+    cp -r JokesWithSona sounds fonts README.txt $out/share/jokes-with-sona/
+    chmod +x $out/share/jokes-with-sona/JokesWithSona
+    makeWrapper $out/share/jokes-with-sona/JokesWithSona $out/bin/jokes-with-sona \
+      --chdir $out/share/jokes-with-sona \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath libs}
-    install -m644 ${./sona-jokebook.desktop} $out/share/applications/sona-jokebook.desktop
+    install -m644 ${./jokes-with-sona.desktop} $out/share/applications/jokes-with-sona.desktop
     runHook postInstall
   '';
   meta = {
     description = "Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor";
-    homepage = "https://github.com/jhdrummer3/sona-jokebook";
+    homepage = "https://github.com/jhdrummer3/jokes-with-sona";
     license = lib.licenses.agpl3Plus;
     platforms = [ "x86_64-linux" ];
-    mainProgram = "sona-jokebook";
+    mainProgram = "jokes-with-sona";
   };
 }
