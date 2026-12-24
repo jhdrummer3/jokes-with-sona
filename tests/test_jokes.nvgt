@@ -127,6 +127,15 @@ void main() {
 	for (uint t = 0; t < search_topics.length(); t++) check(search(search_topics[t]).length() > 0, "topic " + search_topics[t] + " finds a joke");
 	g_grownups = false;
 
+	// The welcome: every one ends with the motto and the number of jokes.
+	check(welcome_lines.length() >= 10, "at least 10 welcomes");
+	for (uint w = 0; w < welcome_lines.length(); w++) {
+		string m = welcome_message(w);
+		check(m.find("because everyone needs a laugh") > 0, "welcome " + w + " has the motto");
+		check(m.find(joke_count() + " jokes") > 0, "welcome " + w + " says how many jokes");
+	}
+	check(welcome_message(0).find("operating system") >= 0, "the operating system welcome is there");
+
 	// The text never has leftover curly quotes or double spaces.
 	for (int i = 0; i < joke_count(); i++) check(joke_text(i).find("  ") < 0, "double space in " + g_setup[i]);
 

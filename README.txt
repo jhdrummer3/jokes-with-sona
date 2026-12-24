@@ -1,4 +1,4 @@
-Jokes with Sona, version 1.0.1
+Jokes with Sona, version 1.0.2
 Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
 For Windows (NVDA), Linux and Sona (Linda or Orca), and Android (TalkBack)
 Made with NVGT (NonVisual Gaming Toolkit)
@@ -13,6 +13,12 @@ rimshot plays after the punchline: ba-dum-tss.
 Everything is spoken through your screen reader. People who can see get
 big text on a card, and can click or tap the menus and the buttons under
 each joke.
+
+WHEN IT OPENS
+-------------
+Every time you open it, Sona greets you with a different funny welcome,
+like: Every operating system needs a sense of humor, so Sona got one.
+And always the motto: Jokes with Sona, because everyone needs a laugh.
 
 THE JOKES
 ---------

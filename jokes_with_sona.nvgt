@@ -21,7 +21,10 @@ void main() {
 	g_screen.heading = APP_NAME;
 	touch_setup();
 	sfx("rimshot");
-	say(APP_NAME + ". " + joke_count() + " jokes, from kids to grown-ups. " + android_start_hint(), true);
+	// A different funny welcome each time, always with the motto.
+	string hello = welcome_message(random(0, welcome_lines.length() - 1));
+	g_welcome = hello;
+	say(APP_NAME + ". " + hello + " " + android_start_hint(), true);
 	wait(300);
 	main_menu();
 	say("Thanks for laughing with Sona. Come back for more jokes!", true);

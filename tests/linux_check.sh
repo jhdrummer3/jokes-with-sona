@@ -76,6 +76,7 @@ cp "$LOG" "$SHOTS/spoken.txt"
 echo "--- spoken (last 30)"; tail -n 30 "$LOG"
 echo "--- app log"; tail -5 "$T/app.log"
 D=$XDG_DATA_HOME/SonaGroop/JokesWithSona
+grep -q "because everyone needs a laugh" "$LOG" || { echo "MISSING: welcome motto"; fail=1; }
 grep -q "903 jokes" "$LOG" || { echo "MISSING: welcome"; fail=1; }
 grep -q "Random jokes" "$LOG" || { echo "MISSING: random jokes"; fail=1; }
 grep -q "Added to your favorites" "$LOG" || { echo "MISSING: favorite"; fail=1; }

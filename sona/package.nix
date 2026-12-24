@@ -10,7 +10,7 @@
 , libpulseaudio, alsa-lib, pipewire, speechd-minimal, udev, libdecor }:
 
 let
-  version = "1.0.1";
+  version = "1.0.2";
   libs = [ dbus.lib libarchive.lib libx11 libxext libxcursor libxi libxrandr
     libxfixes libxscrnsaver libxrender libxinerama libxkbcommon wayland libGL
     libpulseaudio alsa-lib pipewire speechd-minimal udev.out libdecor ];
@@ -19,7 +19,7 @@ in stdenv.mkDerivation {
   inherit version;
   src = if bundle != null then bundle else fetchurl {
     url = "https://github.com/sona-groop/jokes-with-sona/releases/download/v${version}/JokesWithSona-Linux.tar.gz";
-    hash = "sha256-mqDc2xVt8FZZfvg9RB5PtkZ2UUTU98rC/THBpKu+fME=";
+    hash = "sha256-uk7O8kWHnUm9Xg5hC6b9z9JokqvxZTXCaYeYV2ro22c=";
   };
   sourceRoot = ".";
   nativeBuildInputs = [ makeWrapper ];

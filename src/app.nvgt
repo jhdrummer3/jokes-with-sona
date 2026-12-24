@@ -9,10 +9,35 @@
 #include "joke_data.nvgt"
 #include "reader.nvgt"
 
-const string VERSION = "1.0.1";
+const string VERSION = "1.0.2";
 const string APP_NAME = "Jokes with Sona";
 
 int g_volume = 0;
+
+// ---- The welcome ----
+// Each time the app opens it says one of these, then the motto.
+const string MOTTO = "Jokes with Sona: because everyone needs a laugh.";
+string[] welcome_lines = {
+	"Every operating system needs a sense of humor, so Sona got one.",
+	"Every computer needs a joke inside it. Yours just got a whole book of them.",
+	"Warning: this app may cause giggles, snorts, and the occasional groan.",
+	"Your computer works hard all day. It deserves a joke, and so do you.",
+	"Loading jokes. Done. Loading laughter. That part is up to you.",
+	"Sona checked, and your funny bone is fully up to date.",
+	"Doctor's orders: one joke a day keeps the grumpies away.",
+	"Knock knock. Who's there? Sona. Sona who? Sona-body here needs a laugh!",
+	"Rebooting your mood. Please stand by.",
+	"Even computers need to laugh. Why else would they have a space bar for spacing out?",
+	"Go home, grumpy. The jokes are here now.",
+	"No restart needed. Just laugh and carry on."
+};
+
+string g_welcome = "";   // shown at the top of the main menu until you choose something
+
+string welcome_message(int pick) {
+	if (pick < 0 || pick >= int(welcome_lines.length())) pick = 0;
+	return welcome_lines[pick] + " " + MOTTO + " " + joke_count() + " jokes, from kids to grown-ups.";
+}
 
 // ---- Settings ----
 
@@ -304,7 +329,7 @@ void settings_menu() {
 
 void help_menu() {
 	string[] lines = {
-		APP_NAME + ", version " + VERSION + ". " + joke_count() + " jokes, from knock-knock jokes for kids to grown-up humor.",
+		APP_NAME + ", version " + VERSION + ". " + MOTTO + " " + joke_count() + " jokes, from knock-knock jokes for kids to grown-up humor.",
 		"Use the Up and Down arrows to read this help one line at a time. Escape goes back.",
 		"Tell me a joke: jokes from the whole book in a mixed order, the ones you haven't heard first.",
 		"Joke of the day: a new joke each day, the same one for everyone. It's never a grown-up joke.",
@@ -334,7 +359,7 @@ void main_menu() {
 		menu@ m = make_menu("Main menu." + nav_hint());
 		m.intro_interrupt = false;
 		g_screen.heading = APP_NAME;
-		g_screen.subheading = progress_text();
+		g_screen.subheading = (g_welcome.empty() ? "" : g_welcome + " ") + progress_text();
 		int kids = int(jokes_for(WHO_KIDS).length());
 		int family = int(jokes_for(WHO_FAMILY).length());
 		int adult = int(jokes_for(WHO_ADULT).length());
@@ -354,6 +379,7 @@ void main_menu() {
 		m.focus_first_item = false;
 		string ch = run_menu(m);
 		if (m.focused_item >= 0) focus = m.focused_item;
+		g_welcome = "";
 		g_screen.subheading = "";
 		if (ch == "") {
 			menu@ q = make_menu("Quit " + APP_NAME + "?");
