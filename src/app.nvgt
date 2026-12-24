@@ -9,7 +9,7 @@
 #include "joke_data.nvgt"
 #include "reader.nvgt"
 
-const string VERSION = "1.1.0";
+const string VERSION = "1.2.0";
 const string APP_NAME = "Jokes with Sona";
 
 int g_volume = 0;
@@ -189,7 +189,7 @@ string ask_text(const string&in prompt, const string&in current = "") {
 // On a phone there is no keyboard, so Search offers topics to choose.
 string[] search_topics = {"dog", "cat", "cow", "chicken", "fish", "bear", "school", "teacher", "pizza", "cheese",
 	"banana", "Christmas", "Santa", "Halloween", "ghost", "doctor", "computer", "robot", "space", "music",
-	"baseball", "money", "wife", "bar", "birthday", "coffee", "math", "dinosaur", "pirate", "snowman", "redneck", "truck"};
+	"baseball", "money", "wife", "bar", "birthday", "coffee", "math", "dinosaur", "pirate", "snowman", "redneck", "truck", "choir", "band", "drummer", "chord"};
 
 void search_menu() {
 	string what = "";
@@ -333,7 +333,7 @@ void help_menu() {
 		"Use the Up and Down arrows to read this help one line at a time. Escape goes back.",
 		"Tell me a joke: jokes from the whole book in a mixed order, the ones you haven't heard first.",
 		"Joke of the day: a new joke each day, the same one for everyone. It's never a grown-up joke.",
-		"Jokes for kids and Jokes for everyone: choose a category, like Knock-Knock Jokes, Animal Jokes, Riddles, Dad Jokes and Puns, Country and Redneck Jokes, or Computers and Technology. A category starts at the first joke you haven't heard. Mix them all plays the whole group in a mixed order.",
+		"Jokes for kids and Jokes for everyone: choose a category, like Knock-Knock Jokes, Animal Jokes, Riddles, Dad Jokes and Puns, Country and Redneck Jokes, Musicians Bands and Choirs, or Computers and Technology. A category starts at the first joke you haven't heard. Mix them all plays the whole group in a mixed order.",
 		"Grown-up jokes: marriage and dating, getting older, walks into a bar, and other adult humor. They are off until you say you are 18 or older. Settings turns them off again.",
 		"While a joke is told: Enter, Space or Down arrow gives the punchline, and then the next joke. Right arrow skips to the next joke, Left arrow goes back one. Up arrow or R hears it again. F adds it to your favorites or takes it out. C copies the joke so you can paste it in a message. P says which joke this is. S opens the joke menu. Home and End go to the first and last joke. Escape goes back.",
 		"Knock-knock jokes are told the knock-knock way: Knock knock! Press Enter for Who's there, and Enter again for the punchline.",
@@ -366,7 +366,7 @@ void main_menu() {
 		m.add_item("Tell me a joke: jokes from the whole book, new ones first", "random");
 		m.add_item("Joke of the day for " + today_words(), "today");
 		m.add_item("Jokes for kids: " + jokes_word(kids) + ". Knock-knock, animals, school, food, riddles, holidays", "kids");
-		m.add_item("Jokes for everyone: " + jokes_word(family) + ". Dad jokes, one-liners, country and redneck jokes, science, computers, work, doctors, sports, music, words and money", "family");
+		m.add_item("Jokes for everyone: " + jokes_word(family) + ". Dad jokes, one-liners, country and redneck jokes, musicians, bands and choirs, science, computers, work, doctors, sports, words and money", "family");
 		m.add_item("Grown-up jokes: " + jokes_word(adult) + (g_grownups ? ". Marriage, getting older, the bar and more" : ". Off, for adults 18 and older"), "adult");
 		int favs = int(fav_jokes().length());
 		m.add_item("My favorites: " + (favs == 0 ? "none yet" : jokes_word(favs)), "favs");
