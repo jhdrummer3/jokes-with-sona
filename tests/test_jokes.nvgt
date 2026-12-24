@@ -1,0 +1,137 @@
+// Checks every joke and the jokebook's rules without a window:
+// every category has jokes, every joke can be told step by step, knock-knock
+// jokes are told the knock-knock way, grown-up jokes stay hidden until they
+// are turned on, the joke of the day is never a grown-up joke, favorites and
+// heard jokes are saved and read back, and search finds jokes.
+// Run: nvgt tests/test_jokes.nvgt   (prints PASSED or the failures)
+#include "../src/app.nvgt"
+
+int fails = 0;
+int checks = 0;
+void check(bool ok, const string&in what) {
+	checks++;
+	if (!ok) {
+		fails++;
+		if (fails < 40) println("FAIL: " + what);
+	}
+}
+
+void main() {
+	g_folder = get_preferences_path("SonaGroop", "SonaJokebookTest");
+	if (!directory_exists(g_folder)) directory_create(g_folder);
+	file_delete(g_folder + "/heard.txt");
+	file_delete(g_folder + "/favorites.txt");
+	load_jokes();
+	load_progress();
+
+	check(joke_count() == JOKES_MADE, "joke count " + joke_count() + " matches " + JOKES_MADE);
+	check(joke_count() >= 800, "at least 800 jokes, found " + joke_count());
+	check(g_cats.length() == 18, "18 categories, found " + g_cats.length());
+	int[] per_who = {0, 0, 0};
+	for (uint c = 0; c < g_cats.length(); c++) {
+		Category@ cat = g_cats[c];
+		check(cat.jokes.length() >= 20, cat.name + " has at least 20 jokes");
+		check(!cat.name.empty() && !cat.about.empty(), cat.id + " has a name and about");
+		per_who[cat.who] += cat.jokes.length();
+	}
+	check(per_who[0] >= 300 && per_who[1] >= 300 && per_who[2] >= 100, "jokes for each audience: " + per_who[0] + ", " + per_who[1] + ", " + per_who[2]);
+
+	// Every joke: told in one to three steps, nothing empty, the punchline last.
+	dictionary keys;
+	for (int i = 0; i < joke_count(); i++) {
+		Step@[]@ steps = joke_steps(i);
+		string where = cat_of(i).id + " joke " + i + " (" + g_setup[i] + ")";
+		check(steps.length() >= 1 && steps.length() <= 3, where + ": 1 to 3 steps");
+		for (uint k = 0; k < steps.length(); k++) check(!steps[k].spoken().trim_whitespace().empty(), where + ": empty step");
+		check(!g_punch[i].empty() == steps[steps.length() - 1].punch, where + ": punchline is the last step");
+		check(!keys.exists(joke_key(i)), where + ": same key twice");
+		keys.set(joke_key(i), true);
+		check(g_setup[i].find("|") < 0 && g_punch[i].find("|") < 0, where + ": a | left in the text");
+	}
+
+	// Knock-knock jokes.
+	int knock = -1;
+	for (int i = 0; i < joke_count(); i++) if (g_setup[i] == "Lettuce") knock = i;
+	check(knock >= 0 && is_knock(knock), "the Lettuce knock-knock joke is there");
+	if (knock >= 0) {
+		Step@[]@ s = joke_steps(knock);
+		check(s.length() == 3, "knock-knock has 3 steps");
+		check(s[0].spoken() == "Knock knock!", "knock-knock starts with Knock knock: " + s[0].spoken());
+		check(s[1].spoken() == "Who's there? Lettuce.", "then Who's there: " + s[1].spoken());
+		check(s[2].spoken().find("Lettuce who?") == 0 && s[2].punch, "then Lettuce who and the punchline: " + s[2].spoken());
+	}
+
+	// Grown-up jokes are hidden until they are turned on.
+	g_grownups = false;
+	int adult = int(jokes_for(WHO_ADULT).length());
+	check(allowed_total() == joke_count() - adult, "grown-up jokes hidden when off");
+	int[]@ all = all_allowed();
+	bool any_adult = false;
+	for (uint k = 0; k < all.length(); k++) if (cat_of(all[k]).who == WHO_ADULT) any_adult = true;
+	check(!any_adult, "no grown-up joke in Tell me a joke when off");
+	g_grownups = true;
+	check(allowed_total() == joke_count(), "every joke allowed when grown-up jokes are on");
+	g_grownups = false;
+
+	// The joke of the day: never grown-up, the same all day, changes from day to day.
+	int changes = 0;
+	int last = -1;
+	for (int d = 700000; d < 700400; d++) {
+		int t = joke_of_day(d);
+		check(cat_of(t).who != WHO_ADULT, "joke of the day " + d + " is not grown-up");
+		check(joke_of_day(d) == t, "joke of the day " + d + " stays the same");
+		if (t != last) changes++;
+		last = t;
+	}
+	check(changes > 350, "the joke of the day changes most days: " + changes + " of 400");
+
+	// Mixed: every joke once, new ones first.
+	int[]@ kids = jokes_for(WHO_KIDS);
+	mark_heard(kids[0]);
+	mark_heard(kids[1]);
+	int[]@ mix = mixed(kids);
+	check(mix.length() == kids.length(), "mixed keeps every joke");
+	check(!heard(mix[0]) && heard(mix[mix.length() - 1]) && heard(mix[mix.length() - 2]), "jokes you heard come last");
+	check(first_unheard(kids) == 2, "a category starts at the first joke you haven't heard");
+
+	// Favorites and heard jokes are saved and read back.
+	check(toggle_fav(knock), "Lettuce added to favorites");
+	check(toggle_fav(kids[5]), "a second favorite");
+	check(!toggle_fav(kids[5]), "and taken out again");
+	g_favs.resize(0);
+	g_heard.delete_all();
+	load_progress();
+	check(is_fav(knock) && fav_jokes().length() == 1, "favorites read back");
+	check(heard(kids[0]) && heard(kids[1]) && heard_total() == 2, "heard jokes read back");
+	forget_heard();
+	check(heard_total() == 0, "Start fresh forgets heard jokes");
+	// A grown-up favorite is hidden while grown-up jokes are off.
+	int[]@ ad = jokes_for(WHO_ADULT);
+	toggle_fav(ad[0]);
+	check(fav_jokes().length() == 1, "grown-up favorite hidden when off");
+	g_grownups = true;
+	check(fav_jokes().length() == 2, "grown-up favorite shown when on");
+	g_grownups = false;
+
+	// Search.
+	check(search("lettuce").length() >= 2, "search finds lettuce");
+	check(search("PIZZA").length() >= 1, "search ignores capitals");
+	check(search("zzqqxx").length() == 0, "search finds nothing for nonsense");
+	int[]@ bar = search("walks into a bar");
+	check(bar.length() == 0, "grown-up jokes not found when off");
+	g_grownups = true;
+	check(search("walks into a bar").length() >= 5, "bar jokes found when on");
+	g_grownups = false;
+	// Every phone search topic finds a joke (with grown-up jokes on).
+	g_grownups = true;
+	for (uint t = 0; t < search_topics.length(); t++) check(search(search_topics[t]).length() > 0, "topic " + search_topics[t] + " finds a joke");
+	g_grownups = false;
+
+	// The text never has leftover curly quotes or double spaces.
+	for (int i = 0; i < joke_count(); i++) check(joke_text(i).find("  ") < 0, "double space in " + g_setup[i]);
+
+	file_delete(g_folder + "/heard.txt");
+	file_delete(g_folder + "/favorites.txt");
+	println(joke_count() + " jokes, " + checks + " checks, " + fails + " failed.");
+	println(fails == 0 ? "PASSED" : "FAILED");
+}

@@ -1,0 +1,297 @@
+// Sona Jokebook pictures, mouse and computer touch screens.
+// Everything is spoken too; the pictures are for people who can see.
+// Menus and the buttons under a joke can be clicked or tapped.
+// Adapted from Words with Cristy & Marshall's screen.
+
+bool g_click_ready = false;
+float g_click_x = 0;
+float g_click_y = 0;
+float g_wheel = 0;
+uint64 g_last_touch_ms = 0;
+dictionary g_finger_start;
+
+void screen_mouse_down(int button, int clicks) {
+	if (button != 1) return;
+	// A touch screen can send its own mouse click for each tap: ignore it.
+	if (g_last_touch_ms > 0 && ticks() - g_last_touch_ms < 400) return;
+	g_click_ready = true;
+	g_click_x = MOUSE_ABSOLUTE_X;
+	g_click_y = MOUSE_ABSOLUTE_Y;
+}
+
+void screen_mouse_wheel(float x, float y) {
+	g_wheel += y;
+}
+
+void screen_finger_down(uint64 device, const touch_finger& finger) {
+	if (g_touch_mode != TOUCH_MODE_TAP) return;
+	g_last_touch_ms = ticks();
+	g_finger_start.set("" + finger.id, "" + (finger.x * float(g_screen.width)) + "," + (finger.y * float(g_screen.height)) + "," + ticks());
+}
+
+void screen_finger_up(uint64 device, const touch_finger& finger) {
+	if (g_touch_mode != TOUCH_MODE_TAP) return;
+	g_last_touch_ms = ticks();
+	string key = "" + finger.id;
+	string v;
+	if (!g_finger_start.get(key, v)) return;
+	g_finger_start.delete(key);
+	string[]@ f = v.split(",");
+	float sx = parse_float(f[0]);
+	float sy = parse_float(f[1]);
+	uint64 t0 = parse_int(f[2]);
+	float ex = finger.x * float(g_screen.width);
+	float ey = finger.y * float(g_screen.height);
+	if ((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy) < 900.0 && ticks() - t0 < 700) {
+		g_click_ready = true;
+		g_click_x = sx;
+		g_click_y = sy;
+	}
+}
+
+// What the joke screen shows: the category, which joke it is, the joke's
+// lines (the setup in white, the punchline in yellow once it is told),
+// and a row of buttons for mouse and touch.
+class Card {
+	string title;
+	string counter;
+	string[] lines;
+	bool[] punch;        // true for a punchline line (drawn in yellow)
+	string[] buttons;
+	int button_focus = -1;
+	bool favorite = false;
+
+	void clear() {
+		lines.resize(0);
+		punch.resize(0);
+		buttons.resize(0);
+		button_focus = -1;
+	}
+	void add(const string&in t, bool is_punch = false) {
+		lines.insert_last(t);
+		punch.insert_last(is_punch);
+	}
+}
+
+Card g_card;
+
+class Screen {
+	game_window@ win;
+	text_font@ font_small;
+	text_font@ font_normal;
+	text_font@ font_big;
+	int width = 960;
+	int height = 720;
+	bool ready = false;
+	timer settle;
+	string heading = "Sona Jokebook";
+	string subheading = "";
+
+	void setup(game_window@ w) {
+		@win = w;
+		if (@win == null) return;
+		@font_small = text_font("fonts/DejaVuSans.ttf", 16);
+		@font_normal = text_font("fonts/DejaVuSans.ttf", 22);
+		@font_big = text_font("fonts/DejaVuSans-Bold.ttf", 34);
+		if (@font_normal != null) @win.font = font_normal;
+		if (!system_is_mobile) {
+			win.set_resizable(true);
+			win.set_minimum_size(640, 520);
+			win.set_size(960, 720);
+			on_mouse_button_down += screen_mouse_down;
+			on_mouse_wheel += screen_mouse_wheel;
+			sdl_set_hint("SDL_TOUCH_MOUSE_EVENTS", "0");
+			on_touch_finger_down += screen_finger_down;
+			on_touch_finger_up += screen_finger_up;
+			on_touch_finger_cancel += screen_finger_up;
+		}
+		settle.restart();
+		ready = true;
+	}
+
+	void read_size() {
+		int w = 0;
+		int h = 0;
+		win.get_size(w, h);
+		if (w > 0) width = w;
+		if (h > 0) height = h;
+	}
+
+	bool take_click(float &out x, float &out y) {
+		x = g_click_x;
+		y = g_click_y;
+		if (!g_click_ready) return false;
+		g_click_ready = false;
+		return settle.elapsed > 300;
+	}
+
+	void text(const string&in t, float x, float y, uint c, text_font@ f = null) {
+		if (@font_normal == null) return;
+		if (@f != null) @win.font = f;
+		win.draw_text(t, x, y, (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF);
+		if (@f != null) @win.font = font_normal;
+	}
+
+	int text_width(const string&in t, text_font@ f) {
+		if (@f == null) return int(t.length()) * 11;
+		int w = 0;
+		int h = 0;
+		f.get_string_size(t, w, h);
+		return w;
+	}
+
+	void rect(float x, float y, float w, float h, uint c, bool filled = true) {
+		win.draw_rect(x, y, w, h, (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, filled);
+	}
+
+	void top_bar() {
+		rect(0, 0, float(width), 70, 0x6A1B9A);
+		rect(0, 66, float(width), 4, 0xFFB300);
+		text(heading, 20, 14, 0xFFF3C4, font_big);
+		string clock = clock_text();
+		text(clock, float(width) - float(text_width(clock, font_normal)) - 20, 22, 0xFFFFFF);
+	}
+
+	// A line too long for one row ends with "..." on screen (speech says it all).
+	string fit_text(const string&in t, float w, text_font@ f) {
+		if (float(text_width(t, f)) <= w) return t;
+		string cut = t;
+		while (cut.length() > 4 && float(text_width(cut + "...", f)) > w) cut = cut.substr(0, cut.length() - 2);
+		return cut.trim_whitespace() + "...";
+	}
+
+	// Long lines are cut into lines that fit.
+	string[]@ wrap(const string&in t, float w, text_font@ f) {
+		string[] lines_out;
+		string[]@ words = t.split(" ");
+		string line = "";
+		for (uint i = 0; i < words.length(); i++) {
+			string test = line.empty() ? words[i] : line + " " + words[i];
+			if (float(text_width(test, f)) > w && !line.empty()) {
+				lines_out.insert_last(line);
+				line = words[i];
+			} else line = test;
+		}
+		if (!line.empty()) lines_out.insert_last(line);
+		return lines_out;
+	}
+
+	// Draws a menu; returns the index of a clicked or tapped item, or -1.
+	int draw_menu(menu@ m) {
+		if (!ready) return -1;
+		read_size();
+		win.clear(30, 20, 40);
+		top_bar();
+		float y = 84;
+		if (!subheading.empty()) {
+			string[]@ ls = wrap(subheading, float(width) - 40, font_normal);
+			for (uint i = 0; i < ls.length() && i < 4; i++) {
+				text(ls[i], 20, y, 0xFFE082);
+				y += 30;
+			}
+			y += 8;
+		}
+		int n = m.item_count;
+		int focus = m.focused_item;
+		float row = 44;
+		int fit = int((float(height) - y - 10) / row);
+		if (fit < 1) fit = 1;
+		int first = 0;
+		if (focus >= fit) first = focus - fit + 1;
+		int clicked = -1;
+		float cx, cy;
+		bool click = take_click(cx, cy);
+		if (g_wheel != 0 && n > 0) {
+			int to = focus - int(g_wheel);
+			g_wheel = 0;
+			if (to < 0) to = 0;
+			if (to >= n) to = n - 1;
+			if (to != focus) m.set_focused_item(to, true);
+		}
+		for (int i = first; i < n && i < first + fit; i++) {
+			float ry = y + float(i - first) * row;
+			bool f = (i == focus);
+			rect(14, ry, float(width) - 28, row - 6, f ? 0x8E24AA : 0x3A2A4A);
+			if (f) rect(14, ry, 8, row - 6, 0xFFD54F);
+			text(fit_text(m.get_item_text(i), float(width) - 60, font_normal), 32, ry + 6, f ? 0xFFFFFF : 0xE0E0E0);
+			if (click && cx >= 14 && cx <= float(width) - 14 && cy >= ry && cy <= ry + row - 6) clicked = i;
+		}
+		if (first + fit < n) text("More below", float(width) - 140, float(height) - 26, 0xBBBBBB, font_small);
+		win.present();
+		return clicked;
+	}
+
+	// The typing field, for Search.
+	void draw_entry(const string&in prompt, const string&in shown) {
+		if (!ready) return;
+		read_size();
+		win.clear(30, 20, 40);
+		top_bar();
+		text(prompt, 20, 90, 0xFFE082);
+		rect(20, 130, float(width) - 40, 56, 0xFFFFFF);
+		text(shown + "_", 32, 142, 0x222222, font_normal);
+		text("Enter when done. Escape cancels. Backspace deletes.", 20, 200, 0xBBBBBB, font_small);
+		win.present();
+	}
+
+	// A joke, from g_card. Returns the index of a clicked button, or -1.
+	int draw_card() {
+		if (!ready) return -1;
+		read_size();
+		win.clear(30, 20, 40);
+		heading = g_card.title;
+		top_bar();
+		float y = 84;
+		text(g_card.counter + (g_card.favorite ? "    Favorite" : ""), 20, y, 0xCE93D8);
+		y += 40;
+		// The joke on a card in the middle.
+		float buttons_h = 64;
+		float card_bottom = float(height) - buttons_h - 24;
+		rect(16, y, float(width) - 32, card_bottom - y, 0x2A1F38);
+		rect(16, y, 6, card_bottom - y, 0xFFB300);
+		float ty = y + 16;
+		for (uint i = 0; i < g_card.lines.length(); i++) {
+			text_font@ f = g_card.punch[i] ? font_big : font_normal;
+			uint col = g_card.punch[i] ? 0xFFD54F : 0xFFFFFF;
+			string[]@ parts = wrap(g_card.lines[i], float(width) - 80, f);
+			for (uint k = 0; k < parts.length() && ty < card_bottom - 40; k++) {
+				text(parts[k], 40, ty, col, f);
+				ty += g_card.punch[i] ? 46 : 32;
+			}
+			ty += 10;
+		}
+		// Buttons along the bottom.
+		int clicked = -1;
+		int n = int(g_card.buttons.length());
+		if (n > 0) {
+			float cx, cy;
+			bool click = take_click(cx, cy);
+			float bw = (float(width) - 32) / float(n);
+			float by = float(height) - buttons_h - 10;
+			for (int i = 0; i < n; i++) {
+				float bx = 16 + float(i) * bw;
+				bool f = i == g_card.button_focus;
+				rect(bx + 4, by, bw - 8, buttons_h, f ? 0x8E24AA : 0x4A3560);
+				string[]@ bl = wrap(g_card.buttons[i], bw - 20, font_small);
+				float ly = by + (buttons_h - float(bl.length()) * 20) / 2;
+				for (uint k = 0; k < bl.length(); k++) {
+					text(bl[k], bx + (bw - float(text_width(bl[k], font_small))) / 2, ly, 0xFFFFFF, font_small);
+					ly += 20;
+				}
+				if (click && cx >= bx && cx <= bx + bw && cy >= by && cy <= by + buttons_h) clicked = i;
+			}
+		}
+		win.present();
+		return clicked;
+	}
+}
+
+// The time of day, like 3:05 PM.
+string clock_text() {
+	calendar c;
+	int h = c.hour % 12;
+	if (h == 0) h = 12;
+	return h + ":" + (c.minute < 10 ? "0" : "") + c.minute + (c.hour < 12 ? " AM" : " PM");
+}
+
+Screen g_screen;

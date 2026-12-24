@@ -1,0 +1,376 @@
+// Sona Jokebook: everything but the start. sona_jokebook.nvgt starts it,
+// and tests/test_jokes.nvgt uses this file to check the jokes.
+
+#include "menu.nvgt"
+#include "speech_touch.nvgt"
+#include "screen.nvgt"
+#include "kit.nvgt"
+#include "jokes.nvgt"
+#include "joke_data.nvgt"
+#include "reader.nvgt"
+
+const string VERSION = "1.0.0";
+const string APP_NAME = "Sona Jokebook";
+
+int g_volume = 0;
+
+// ---- Settings ----
+
+string settings_path() { return g_folder + "/settings.cfg"; }
+
+void load_settings() {
+	g_volume = 0;
+	g_touch_mode = TOUCH_MODE_TAP;
+	g_grownups = false;
+	g_auto_punch = false;
+	g_rimshot = true;
+	string[]@ lines = read_lines(settings_path());
+	for (uint i = 0; i < lines.length(); i++) {
+		int eq = lines[i].find("=");
+		if (eq <= 0) continue;
+		string k = lines[i].substr(0, eq);
+		string v = lines[i].substr(eq + 1);
+		if (k == "volume") g_volume = parse_int(v);
+		else if (k == "touch_mode") g_touch_mode = parse_int(v);
+		else if (k == "grownups") g_grownups = v == "1";
+		else if (k == "auto_punch") g_auto_punch = v == "1";
+		else if (k == "rimshot") g_rimshot = v != "0";
+	}
+	if (g_volume < -30 || g_volume > 0) g_volume = 0;
+	if (g_touch_mode < 0 || g_touch_mode > 2) g_touch_mode = TOUCH_MODE_TAP;
+	sound_master_volume = float(g_volume);
+}
+
+void save_settings() {
+	file_put_contents(settings_path(), "volume=" + g_volume + "\ntouch_mode=" + g_touch_mode + "\ngrownups=" + (g_grownups ? 1 : 0) +
+		"\nauto_punch=" + (g_auto_punch ? 1 : 0) + "\nrimshot=" + (g_rimshot ? 1 : 0) + "\n");
+	sound_master_volume = float(g_volume);
+}
+
+// ---- Menus ----
+
+void jb_menu_callback(menu@ m, string data) {
+	touch_monitor();
+	touch_release_simulated_keys();
+	if (key_pressed(KEY_AC_BACK)) {
+		simulate_key_down(KEY_ESCAPE);
+		g_back_escape_down = true;
+	}
+	if (system_is_mobile) {
+		if (key_pressed(KEY_RIGHT)) {
+			g_last_input_ms = ticks();
+			simulate_key_down(KEY_DOWN);
+			g_menu_sim_key = KEY_DOWN;
+		} else if (key_pressed(KEY_LEFT)) {
+			g_last_input_ms = ticks();
+			simulate_key_down(KEY_UP);
+			g_menu_sim_key = KEY_UP;
+		}
+	}
+	// S (or a long press on a phone): how many jokes you have heard.
+	if (key_pressed(KEY_S) && !ctrl_down()) say(progress_text(), true);
+	int clicked = g_screen.draw_menu(m);
+	if (clicked >= 0) {
+		m.set_focused_item(clicked, false);
+		simulate_key_down(KEY_RETURN);
+		g_menu_sim_key = KEY_RETURN;
+	}
+}
+
+menu@ make_menu(string intro) {
+	menu m;
+	m.intro_text = intro;
+	m.click_sound = "menu_move";
+	m.select_sound = "menu_select";
+	m.edge_sound = "menu_edge";
+	m.open_sound = "menu_open";
+	m.close_sound = "menu_close";
+	m.sounds_prefix = "sounds/";
+	m.sounds_suffix = ".wav";
+	m.wrap = true;
+	m.focus_first_item = true;
+	m.first_letter_nav = false;
+	@m.background_callback = jb_menu_callback;
+	return m;
+}
+
+string nav_hint() {
+	if (system_is_mobile) return " Swipe to move, double tap to choose.";
+	return " Arrows to move, Enter to choose, Escape to go back.";
+}
+
+// Runs a menu; returns the chosen item's id, or "" for Escape or Back.
+string run_menu(menu@ m) {
+	int idx = m.run();
+	if (idx < 0) return "";
+	return m.selected_item_id;
+}
+
+string progress_text() {
+	int favs = int(fav_jokes().length());
+	return "You have heard " + heard_total() + " of " + allowed_total() + " jokes. " + favs + (favs == 1 ? " favorite." : " favorites.");
+}
+
+string jokes_word(int n) { return n + (n == 1 ? " joke" : " jokes"); }
+
+// ---- Typing, for Search ----
+
+// A simple typing field. Letters are spoken as you type, Backspace deletes,
+// Up reads it back, Enter is done, Escape cancels and gives "".
+string ask_text(const string&in prompt, const string&in current = "") {
+	string text = current;
+	clear_keys();
+	get_characters();
+	say(prompt + (text.empty() ? "" : " It says: " + text + ".") + " Type, then press Enter. Escape cancels.", true);
+	while (true) {
+		wait(5);
+		touch_release_simulated_keys();
+		string ch = get_characters();
+		if (key_pressed(KEY_V) && ctrl_down()) {
+			string clip = clipboard_get_text().replace("\r", "", true).replace("\n", " ", true);
+			ch = "";
+			if (clip.empty()) say("Nothing to paste.", true);
+			else {
+				text += clip;
+				say("Pasted: " + clip, true);
+			}
+		}
+		if (!ch.empty()) {
+			text += ch;
+			say(ch == " " ? "space" : ch, true);
+		}
+		if (key_repeating(KEY_BACK)) {
+			if (text.length() > 0) {
+				string gone = text.substr(text.length() - 1);
+				text = text.substr(0, text.length() - 1);
+				say((gone == " " ? "space" : gone) + " deleted", true);
+			} else say("Empty", true);
+		}
+		if (key_pressed(KEY_UP) || key_pressed(KEY_DOWN) || key_pressed(KEY_F2)) say(text.empty() ? "Empty" : text, true);
+		if (key_pressed(KEY_RETURN) || key_pressed(KEY_NUMPAD_ENTER)) {
+			clear_keys();
+			return text.trim_whitespace();
+		}
+		if (key_pressed(KEY_ESCAPE) || key_pressed(KEY_AC_BACK)) {
+			say("Cancelled.", true);
+			clear_keys();
+			return "";
+		}
+		g_screen.draw_entry(prompt, text);
+	}
+	return "";
+}
+
+// On a phone there is no keyboard, so Search offers topics to choose.
+string[] search_topics = {"dog", "cat", "cow", "chicken", "fish", "bear", "school", "teacher", "pizza", "cheese",
+	"banana", "Christmas", "Santa", "Halloween", "ghost", "doctor", "computer", "robot", "space", "music",
+	"baseball", "money", "wife", "bar", "birthday", "coffee", "math", "dinosaur", "pirate", "snowman"};
+
+void search_menu() {
+	string what = "";
+	if (system_is_mobile) {
+		menu@ m = make_menu("Search by topic. Choose a word, and you hear every joke with that word in it." + nav_hint());
+		for (uint t = 0; t < search_topics.length(); t++) m.add_item(search_topics[t], search_topics[t]);
+		what = run_menu(m);
+	} else what = ask_text("Search the jokebook: type a word, like pizza or teacher.");
+	if (what.empty()) return;
+	int[]@ found = search(what);
+	if (found.length() == 0) {
+		sfx("menu_edge");
+		say("No jokes with " + what + ". Try another word.", true);
+		wait(1200);
+		return;
+	}
+	tell_jokes(found, 0, "Jokes with " + what);
+}
+
+// ---- Choosing jokes ----
+
+void category_menu(int who, const string&in title, const string&in intro) {
+	int focus = 0;
+	while (true) {
+		int[]@ all = jokes_for(who);
+		menu@ m = make_menu(intro + nav_hint());
+		m.add_item("Mix them all: " + jokes_word(all.length()) + ", new ones first", "mix");
+		for (uint c = 0; c < g_cats.length(); c++) {
+			Category@ cat = g_cats[c];
+			if (cat.who != who) continue;
+			int h = heard_in(cat);
+			m.add_item(cat.name + ": " + jokes_word(cat.jokes.length()) + (h > 0 ? ", " + h + " heard" : "") + ". " + cat.about, cat.id);
+		}
+		m.add_item("Go back", "back");
+		m.set_focused_item(focus, false);
+		m.focus_first_item = false;
+		string ch = run_menu(m);
+		if (ch.empty() || ch == "back") return;
+		focus = m.focused_item;
+		if (ch == "mix") {
+			tell_jokes(mixed(all), 0, title + ", mixed");
+			continue;
+		}
+		for (uint c = 0; c < g_cats.length(); c++) {
+			if (g_cats[c].id != ch) continue;
+			int[]@ list = g_cats[c].jokes;
+			tell_jokes(list, first_unheard(list), g_cats[c].name);
+		}
+	}
+}
+
+void grownup_menu() {
+	if (!g_grownups) {
+		menu@ m = make_menu("Grown-up jokes are turned off. They're about marriage, dating, getting older, drinks at the bar and other adult humor, nothing too rude. They are for people 18 or older. Turn them on?" + nav_hint());
+		m.add_item("No, keep them off", "no");
+		m.add_item("Yes, I am 18 or older. Turn them on", "yes");
+		if (run_menu(m) != "yes") return;
+		g_grownups = true;
+		save_settings();
+		sfx("saved");
+		say("Grown-up jokes are on. You can turn them off again in Settings.", true);
+		wait(1500);
+	}
+	category_menu(WHO_ADULT, "Grown-up jokes", "Grown-up jokes, for adults 18 and older.");
+}
+
+void joke_of_the_day() {
+	int i = joke_of_day(today_number());
+	int[] one = {i};
+	sfx("drumroll");
+	wait(1300);
+	tell_jokes(one, 0, "Joke of the day for " + today_words());
+}
+
+void favorites() {
+	int[]@ favs = fav_jokes();
+	if (favs.length() == 0) {
+		say("You don't have any favorites yet. While a joke is told, press F, or tap and hold on a phone, to add it.", true);
+		wait(2500);
+		return;
+	}
+	tell_jokes(favs, 0, "My favorites");
+}
+
+// ---- Settings and help ----
+
+void settings_menu() {
+	while (true) {
+		menu@ m = make_menu("Settings." + nav_hint());
+		m.add_item("Grown-up jokes: " + (g_grownups ? "on" : "off, for adults 18 and older"), "grownups");
+		m.add_item("Punchline: " + (g_auto_punch ? "comes by itself after a short pause" : "waits until you ask for it"), "auto");
+		m.add_item("Rimshot after a punchline: " + (g_rimshot ? "on, ba-dum-tss" : "off"), "rimshot");
+		m.add_item("Sound volume: " + (g_volume == 0 ? "loudest" : "" + g_volume), "volume");
+		if (!system_is_mobile) m.add_item("Touch screen: " + touch_mode_name(g_touch_mode), "touch");
+		if (system_is_mobile) m.add_item("Speech: " + speech_mode_name(g_speech_mode), "speech");
+		m.add_item("Start fresh: forget which jokes I've heard", "forget");
+		m.add_item("Go back", "back");
+		string c = run_menu(m);
+		if (c == "" || c == "back") return;
+		if (c == "grownups") {
+			if (g_grownups) {
+				g_grownups = false;
+				say("Grown-up jokes are off.", true);
+			} else {
+				grownup_menu();
+				continue;
+			}
+		} else if (c == "auto") {
+			g_auto_punch = !g_auto_punch;
+			say(g_auto_punch ? "The punchline comes by itself after a short pause." : "The punchline waits until you ask for it.", true);
+		} else if (c == "rimshot") {
+			g_rimshot = !g_rimshot;
+			if (g_rimshot) sfx("rimshot");
+			say(g_rimshot ? "Rimshot on." : "Rimshot off.", true);
+		} else if (c == "volume") {
+			menu@ v = make_menu("Sound volume." + nav_hint());
+			for (int i = 0; i >= -30; i -= 3) v.add_item(i == 0 ? "Loudest" : "" + i, "" + i);
+			v.set_focused_item(-g_volume / 3, false);
+			v.focus_first_item = false;
+			string vc = run_menu(v);
+			if (vc != "") g_volume = parse_int(vc);
+		} else if (c == "touch") g_touch_mode = (g_touch_mode + 1) % 3;
+		else if (c == "speech") set_speech_mode((g_speech_mode + 1) % 3);
+		else if (c == "forget") {
+			menu@ q = make_menu("Forget which jokes you've heard? Your favorites stay." + nav_hint());
+			q.add_item("No, keep it", "no");
+			q.add_item("Yes, start fresh", "yes");
+			if (run_menu(q) == "yes") {
+				forget_heard();
+				say("Done. Every joke is new again.", true);
+			}
+		}
+		save_settings();
+		sfx("saved");
+	}
+}
+
+void help_menu() {
+	string[] lines = {
+		APP_NAME + ", version " + VERSION + ". " + joke_count() + " jokes, from knock-knock jokes for kids to grown-up humor.",
+		"Use the Up and Down arrows to read this help one line at a time. Escape goes back.",
+		"Tell me a joke: jokes from the whole book in a mixed order, the ones you haven't heard first.",
+		"Joke of the day: a new joke each day, the same one for everyone. It's never a grown-up joke.",
+		"Jokes for kids and Jokes for everyone: choose a category, like Knock-Knock Jokes, Animal Jokes, Riddles, Dad Jokes and Puns, or Computers and Technology. A category starts at the first joke you haven't heard. Mix them all plays the whole group in a mixed order.",
+		"Grown-up jokes: marriage and dating, getting older, walks into a bar, and other adult humor. They are off until you say you are 18 or older. Settings turns them off again.",
+		"While a joke is told: Enter, Space or Down arrow gives the punchline, and then the next joke. Right arrow skips to the next joke, Left arrow goes back one. Up arrow or R hears it again. F adds it to your favorites or takes it out. C copies the joke so you can paste it in a message. P says which joke this is. S opens the joke menu. Home and End go to the first and last joke. Escape goes back.",
+		"Knock-knock jokes are told the knock-knock way: Knock knock! Press Enter for Who's there, and Enter again for the punchline.",
+		"Riddles wait for you to think: say your guess out loud, then press Enter for the answer.",
+		"After a punchline you hear a rimshot, ba-dum-tss. Turn it off in Settings. Settings can also give the punchline by itself after a short pause.",
+		"My favorites: every joke you marked with F, in the order you added them.",
+		"Search: type a word, like pizza or teacher, and hear every joke with it. On a phone, choose a topic instead.",
+		"In any menu, S says how many jokes you have heard. Settings, Start fresh, forgets which jokes you've heard.",
+		"With a mouse or touch screen: click or tap a menu item to choose it, and the buttons under a joke: Punchline or Next joke, Joke before, Hear again, Favorite, and Go back.",
+		"On a phone: swipe to move and double tap to choose. While a joke is told, double tap for the punchline and the next joke, swipe right for the next joke, left for the one before, up to hear it again. Tap and hold for the joke menu, with favorites and copy. Press Back to go back. Three-finger double tap chooses where speech goes.",
+		"Every joke was written for Sona Jokebook or is an old folk joke. There are no jokes about disability, race, religion or anyone's looks.",
+		"Primary owners: Joshua Hildebrand and Carol Weeks. Made with NVGT, the NonVisual Gaming Toolkit."
+	};
+	menu@ m = make_menu("How to use " + APP_NAME + ".");
+	m.wrap = false;
+	for (uint i = 0; i < lines.length(); i++) m.add_item(lines[i], "" + i);
+	run_menu(m);
+}
+
+void main_menu() {
+	int focus = 0;
+	while (true) {
+		menu@ m = make_menu("Main menu." + nav_hint());
+		m.intro_interrupt = false;
+		g_screen.heading = APP_NAME;
+		g_screen.subheading = progress_text();
+		int kids = int(jokes_for(WHO_KIDS).length());
+		int family = int(jokes_for(WHO_FAMILY).length());
+		int adult = int(jokes_for(WHO_ADULT).length());
+		m.add_item("Tell me a joke: jokes from the whole book, new ones first", "random");
+		m.add_item("Joke of the day for " + today_words(), "today");
+		m.add_item("Jokes for kids: " + jokes_word(kids) + ". Knock-knock, animals, school, food, riddles, holidays", "kids");
+		m.add_item("Jokes for everyone: " + jokes_word(family) + ". Dad jokes, one-liners, science, computers, work, doctors, sports, music, words and money", "family");
+		m.add_item("Grown-up jokes: " + jokes_word(adult) + (g_grownups ? ". Marriage, getting older, the bar and more" : ". Off, for adults 18 and older"), "adult");
+		int favs = int(fav_jokes().length());
+		m.add_item("My favorites: " + (favs == 0 ? "none yet" : jokes_word(favs)), "favs");
+		m.add_item(system_is_mobile ? "Search by topic" : "Search the jokebook", "search");
+		m.add_item("Settings", "settings");
+		m.add_item("How to use", "help");
+		m.add_item("Quit", "quit");
+		// Coming back, you are on the item you chose last time.
+		m.set_focused_item(focus, false);
+		m.focus_first_item = false;
+		string ch = run_menu(m);
+		if (m.focused_item >= 0) focus = m.focused_item;
+		g_screen.subheading = "";
+		if (ch == "") {
+			menu@ q = make_menu("Quit " + APP_NAME + "?");
+			q.add_item("No, stay", "no");
+			q.add_item("Yes, quit", "yes");
+			if (run_menu(q) == "yes") return;
+			continue;
+		}
+		if (ch == "quit") return;
+		if (ch == "random") tell_jokes(mixed(all_allowed()), 0, "Random jokes");
+		else if (ch == "today") joke_of_the_day();
+		else if (ch == "kids") category_menu(WHO_KIDS, "Jokes for kids", "Jokes for kids. Everyone can laugh at these.");
+		else if (ch == "family") category_menu(WHO_FAMILY, "Jokes for everyone", "Jokes for everyone: the whole family, a little older.");
+		else if (ch == "adult") grownup_menu();
+		else if (ch == "favs") favorites();
+		else if (ch == "search") search_menu();
+		else if (ch == "settings") settings_menu();
+		else if (ch == "help") help_menu();
+	}
+}

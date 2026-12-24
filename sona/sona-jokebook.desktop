@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sona Jokebook
+GenericName=Jokebook
+Comment=Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
+Exec=sona-jokebook
+Icon=face-laugh
+Terminal=false
+Categories=Game;Amusement;
+Keywords=jokes;funny;humor;knock knock;riddles;puns;kids;accessible;

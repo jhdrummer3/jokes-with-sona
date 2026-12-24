@@ -1,0 +1,29 @@
+// Sona Jokebook: hundreds of jokes, from knock-knock jokes for kids to
+// grown-up humor, told one at a time with a pause before the punchline.
+// For Windows, Linux and Sona, and Android, made with NVGT.
+// Everything is spoken through the screen reader (NVDA, Linda or Orca,
+// TalkBack), with big text, mouse and touch for people who can see.
+// Primary owners: Joshua Hildebrand and Carol Weeks. GNU AGPL v3 or later.
+
+#pragma asset "sounds"
+#pragma asset "fonts"
+#pragma document "README.txt"
+
+#include "src/app.nvgt"
+
+void main() {
+	g_folder = get_preferences_path("SonaGroop", "SonaJokebook");
+	if (!directory_exists(g_folder)) directory_create(g_folder);
+	load_jokes();
+	load_settings();
+	load_progress();
+	g_screen.setup(show_window(APP_NAME));
+	g_screen.heading = APP_NAME;
+	touch_setup();
+	sfx("rimshot");
+	say(APP_NAME + ". " + joke_count() + " jokes, from kids to grown-ups. " + android_start_hint(), true);
+	wait(300);
+	main_menu();
+	say("Thanks for laughing with " + APP_NAME + ". Come back for more jokes!", true);
+	wait(1800);
+}

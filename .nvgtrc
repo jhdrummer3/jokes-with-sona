@@ -1,0 +1,10 @@
+[build]
+output_basename = SonaJokebook
+product_name = Sona Jokebook
+product_identifier = com.sonagroop.jokebook
+product_version = 1.0.0
+product_version_semantic = 1.0.0
+windows_bundle = 3
+
+[scripting]
+compiler_warnings = 1

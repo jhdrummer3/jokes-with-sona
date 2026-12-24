@@ -1,0 +1,188 @@
+// Sona Jokebook: the joke reader. It tells one joke at a time and waits for
+// you before the punchline, so you get a moment to guess.
+//
+// Keys: Enter, Space or Down arrow: the next part of the joke, then the next
+// joke. Right arrow: next joke. Left arrow: the joke before. Up arrow or R:
+// hear it again. F: favorite. C: copy the joke. P: which joke this is.
+// S: the joke menu. Escape: go back.
+// Phone: double tap goes on, swipe right or left for the next or the joke
+// before, swipe up to hear it again, tap and hold for the joke menu.
+
+bool g_auto_punch = false;    // tell the punchline by itself after a pause
+bool g_rimshot = true;        // ba-dum-tss after a punchline
+const int AUTO_PUNCH_MS = 3500;
+
+// Tells the jokes in list, starting at start. title is said and shown.
+void tell_jokes(int[]@ list, int start, const string&in title) {
+	if (list.length() == 0) {
+		say("There are no jokes here yet.", true);
+		wait(800);
+		return;
+	}
+	int at = start;
+	if (at < 0 || at >= int(list.length())) at = 0;
+	int step = 0;
+	Step@[]@ steps = null;
+	bool fresh = true;     // a new joke to start telling
+	timer since_step;
+	string first_words = title + ". " + list.length() + (list.length() == 1 ? " joke. " : " jokes. ") + reader_hint();
+	say(first_words, true);
+	wait(system_is_mobile ? 300 : 150);
+	while (true) {
+		if (fresh) {
+			fresh = false;
+			step = 0;
+			@steps = joke_steps(list[at]);
+			int i = list[at];
+			if (is_knock(i)) sfx("knock");
+			else sfx("card_flip", 0, -6);
+			show_card(list, at, steps, step, title);
+			// The first joke waits for its title to be said.
+			say(steps[0].spoken(), first_words.empty());
+			first_words = "";
+			if (steps.length() == 1) told(i, false);
+			since_step.restart();
+		}
+		wait(5);
+		touch_monitor();
+		touch_release_simulated_keys();
+		int action = -1;   // 0 go on, 1 next, 2 back, 3 again, 4 favorite, 5 leave, 6 menu, 7 copy, 8 where
+		int b = g_screen.draw_card();
+		if (b >= 0) action = card_button_action(b);
+		if (back_pressed()) action = 5;
+		else if (enter_pressed() || key_pressed(KEY_DOWN)) action = 0;
+		else if (key_pressed(KEY_RIGHT) || key_pressed(KEY_PAGEDOWN)) action = 1;
+		else if (key_pressed(KEY_LEFT) || key_pressed(KEY_PAGEUP)) action = 2;
+		else if (key_pressed(KEY_UP) || key_pressed(KEY_R)) action = 3;
+		else if (key_pressed(KEY_F)) action = 4;
+		else if (key_pressed(KEY_S)) action = 6;
+		else if (key_pressed(KEY_C)) action = 7;
+		else if (key_pressed(KEY_P)) action = 8;
+		else if (key_pressed(KEY_HOME)) {
+			at = 0;
+			fresh = true;
+			continue;
+		} else if (key_pressed(KEY_END)) {
+			at = int(list.length()) - 1;
+			fresh = true;
+			continue;
+		}
+		// Settings, Punchline by itself: it comes after a pause.
+		if (action < 0 && g_auto_punch && step < int(steps.length()) - 1 && since_step.elapsed > AUTO_PUNCH_MS) action = 0;
+		if (action < 0) continue;
+		if (action == 5) {
+			stop_sounds();
+			return;
+		}
+		int i = list[at];
+		if (action == 0) {
+			if (step < int(steps.length()) - 1) {
+				step++;
+				show_card(list, at, steps, step, title);
+				say(steps[step].spoken(), true);
+				if (step == int(steps.length()) - 1) told(i, steps[step].punch);
+				since_step.restart();
+			} else if (at < int(list.length()) - 1) {
+				at++;
+				fresh = true;
+			} else {
+				sfx("menu_edge");
+				say("That was the last joke here. Left arrow goes back, Escape leaves.", true);
+			}
+		} else if (action == 1) {
+			if (at < int(list.length()) - 1) {
+				at++;
+				fresh = true;
+			} else {
+				sfx("menu_edge");
+				say("That was the last joke here.", true);
+			}
+		} else if (action == 2) {
+			if (at > 0) {
+				at--;
+				fresh = true;
+			} else {
+				sfx("menu_edge");
+				say("This is the first joke.", true);
+			}
+		} else if (action == 3) {
+			string all = "";
+			for (int k = 0; k <= step; k++) all += (k > 0 ? " " : "") + steps[k].spoken();
+			say(all, true);
+		} else if (action == 4) {
+			bool now = toggle_fav(i);
+			sfx(now ? "giggle" : "deleted");
+			say(now ? "Added to your favorites." : "Taken out of your favorites.", true);
+			show_card(list, at, steps, step, title);
+		} else if (action == 6) {
+			if (joke_menu(i)) return;
+			show_card(list, at, steps, step, title);
+		} else if (action == 7) copy_joke(i);
+		else if (action == 8) say("Joke " + (at + 1) + " of " + list.length() + ", " + cat_of(i).name + "." + (is_fav(i) ? " A favorite." : "") + (heard(i) ? "" : " New to you."), true);
+	}
+}
+
+string reader_hint() {
+	if (system_is_mobile) return "Double tap for the punchline and the next joke. Swipe right for the next joke, left for the one before, up to hear it again. Tap and hold for favorites.";
+	return "Enter for the punchline and the next joke. Right and Left arrows move between jokes, Up hears it again, F adds a favorite, Escape goes back.";
+}
+
+// A joke has been told to the end.
+void told(int i, bool punchline) {
+	mark_heard(i);
+	if (punchline && g_rimshot) sfx("rimshot", 0, -4);
+}
+
+void show_card(int[]@ list, int at, Step@[]@ steps, int step, const string&in title) {
+	int i = list[at];
+	g_card.clear();
+	g_card.title = title;
+	g_card.counter = "Joke " + (at + 1) + " of " + list.length() + ", " + cat_of(i).name;
+	g_card.favorite = is_fav(i);
+	for (int k = 0; k <= step && k < int(steps.length()); k++) {
+		for (uint l = 0; l < steps[k].lines.length(); l++) g_card.add(steps[k].lines[l], steps[k].punch);
+	}
+	bool more = step < int(steps.length()) - 1;
+	g_card.buttons.insert_last(more ? (is_knock(i) ? "Go on" : "Punchline") : "Next joke");
+	g_card.buttons.insert_last("Joke before");
+	g_card.buttons.insert_last("Hear again");
+	g_card.buttons.insert_last(is_fav(i) ? "Unfavorite" : "Favorite");
+	g_card.buttons.insert_last("Go back");
+}
+
+int card_button_action(int b) {
+	if (b == 0) return 0;
+	if (b == 1) return 2;
+	if (b == 2) return 3;
+	if (b == 3) return 4;
+	return 5;
+}
+
+void copy_joke(int i) {
+	if (clipboard_set_text(joke_text(i))) {
+		sfx("saved");
+		say("Copied. You can paste the joke anywhere.", true);
+	} else say("Copying didn't work here.", true);
+}
+
+// S, or tap and hold on a phone. Returns true to leave the jokes.
+bool joke_menu(int i) {
+	menu@ m = make_menu("Joke menu." + nav_hint());
+	m.add_item(is_fav(i) ? "Take it out of my favorites" : "Add it to my favorites", "fav");
+	m.add_item("Hear the whole joke", "all");
+	m.add_item("Copy the joke", "copy");
+	m.add_item("Which joke is this?", "where");
+	m.add_item("Keep listening", "back");
+	m.add_item("Leave these jokes", "leave");
+	string c = run_menu(m);
+	if (c == "fav") {
+		bool now = toggle_fav(i);
+		sfx(now ? "giggle" : "deleted");
+		say(now ? "Added to your favorites." : "Taken out of your favorites.", true);
+	} else if (c == "all") say(joke_text(i), true);
+	else if (c == "copy") copy_joke(i);
+	else if (c == "where") say(cat_of(i).name + ". " + (heard(i) ? "You have heard this one." : "New to you.") + (is_fav(i) ? " A favorite." : ""), true);
+	else if (c == "leave") return true;
+	clear_keys();
+	return false;
+}

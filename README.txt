@@ -1,0 +1,86 @@
+Sona Jokebook, version 1.0.0
+Hundreds of talking jokes, from knock-knock jokes for kids to grown-up humor
+For Windows (NVDA), Linux and Sona (Linda or Orca), and Android (TalkBack)
+Made with NVGT (NonVisual Gaming Toolkit)
+Primary owners: Joshua Hildebrand and Carol Weeks
+
+WHAT IT IS
+----------
+903 jokes in 18 categories. Each joke is told one part at a time: you hear
+the setup, take a moment to guess, and press Enter for the punchline. A
+rimshot plays after the punchline: ba-dum-tss.
+
+Everything is spoken through your screen reader. People who can see get
+big text on a card, and can click or tap the menus and the buttons under
+each joke.
+
+THE JOKES
+---------
+Jokes for kids (377): Knock-Knock Jokes, Animal Jokes, School Jokes, Food
+Jokes, Riddles, and Holiday and Season Jokes.
+Jokes for everyone (388): Dad Jokes and Puns, One-Liners, Science and
+Space, Computers and Technology, Work and Office, Doctor Doctor, Sports
+Games and Music, and Words Money and Everyday Life.
+Grown-up jokes (138): Marriage Dating and Romance, Getting Older, Walks Into
+a Bar, and Grown-Up Humor. These are off until you say you are 18 or older.
+They are adult humor, but nothing too rude.
+
+Every joke was written for Sona Jokebook or is an old folk joke. There are
+no jokes about disability, race, religion or anyone's looks.
+
+THE MAIN MENU
+-------------
+Tell me a joke: jokes from the whole book in a mixed order, new ones first.
+Joke of the day: a new joke every day, the same for everyone. Never a
+grown-up joke.
+Jokes for kids, Jokes for everyone, Grown-up jokes: choose a category, or
+Mix them all. A category starts at the first joke you haven't heard.
+My favorites: the jokes you marked with F.
+Search: type a word, like pizza or teacher. On a phone, choose a topic.
+Settings: grown-up jokes on or off, the punchline waits for you or comes
+by itself after a pause, the rimshot on or off, volume, and Start fresh,
+which forgets which jokes you have heard.
+How to use: all of this, one line at a time.
+
+WHILE A JOKE IS TOLD
+--------------------
+Enter, Space or Down arrow: the punchline, then the next joke.
+Right arrow: the next joke. Left arrow: the joke before.
+Up arrow or R: hear it again.
+F: add it to your favorites, or take it out.
+C: copy the joke, so you can paste it in a message.
+P: which joke this is. S: the joke menu.
+Home and End: the first and the last joke. Escape: go back.
+Knock-knock jokes are told the knock-knock way: Knock knock! Enter for
+Who's there, and Enter again for the punchline.
+In any menu, S says how many jokes you have heard.
+
+ON A PHONE
+----------
+Swipe to move through choices and double tap to choose. While a joke is
+told, double tap for the punchline and the next joke, swipe right for the
+next joke, left for the one before, and up to hear it again. Tap and hold
+for the joke menu, with favorites and copy. Press Back to go back.
+Three-finger double tap chooses where speech goes: automatic, always
+TalkBack, or always the phone's own voice.
+
+INSTALLING
+----------
+Sona and other Linux: run sona/install-local.sh. Sona Jokebook appears in
+the menu under Games. Daily Updater keeps it up to date.
+Windows: unzip SonaJokebook-Windows.zip and run SonaJokebook.exe.
+Android: install SonaJokebook.apk.
+
+Your favorites, the jokes you have heard and your settings are kept in
+the SonaGroop/SonaJokebook folder of your user settings.
+
+FOR MAKERS
+----------
+The jokes are in the jokes folder, one file per category. After changing
+them, run: python3 tools/make_data.py
+It checks for repeats and builds src/joke_data.nvgt.
+Self-test: nvgt tests/test_jokes.nvgt
+Hidden-screen test on Linux: tests/linux_check.sh
+Sounds are made by tools/generate_sounds.py, 24-bit 48 kHz WAV.
+
+License: GNU Affero General Public License, version 3 or later. See LICENSE.

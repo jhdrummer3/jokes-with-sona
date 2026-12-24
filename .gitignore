@@ -1,0 +1,14 @@
+# Built programs and local test output
+*.exe
+*.zip
+SonaJokebook/
+dist/
+build/
+*.tar.gz
+*.apk
+*.idsig
+*.keystore
+result
+__pycache__/
+*.log
+tests/shots/

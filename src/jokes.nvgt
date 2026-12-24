@@ -1,0 +1,276 @@
+// Sona Jokebook: the jokes and what you have done with them. No screen or
+// keys here, so tests/test_jokes.nvgt can check all of it.
+// The jokes themselves are in src/joke_data.nvgt, made from jokes/*.txt
+// by tools/make_data.py.
+
+const int WHO_KIDS = 0;
+const int WHO_FAMILY = 1;
+const int WHO_ADULT = 2;
+
+class Category {
+	string id;
+	string name;
+	string about;
+	int who;
+	int[] jokes;
+}
+
+Category@[] g_cats;
+string[] g_setup;
+string[] g_punch;
+int[] g_cat_of;
+
+bool g_grownups = false;      // grown-up jokes shown (Settings, 18 or older)
+dictionary g_heard;           // joke key -> true
+string[] g_favs;              // joke keys, in the order they were added
+
+void add_category(const string&in id, const string&in name, int who, const string&in about) {
+	Category c;
+	c.id = id;
+	c.name = name;
+	c.who = who;
+	c.about = about;
+	g_cats.insert_last(c);
+}
+
+void j(const string&in setup, const string&in punch) {
+	int k = int(g_setup.length());
+	g_setup.insert_last(setup);
+	g_punch.insert_last(punch);
+	g_cat_of.insert_last(int(g_cats.length()) - 1);
+	g_cats[g_cats.length() - 1].jokes.insert_last(k);
+}
+
+int joke_count() { return int(g_setup.length()); }
+
+Category@ cat_of(int i) { return g_cats[g_cat_of[i]]; }
+
+bool is_knock(int i) { return cat_of(i).id == "knock"; }
+
+// A joke's name that stays the same when jokes are added or moved:
+// its category and its first line.
+string joke_key(int i) { return cat_of(i).id + ":" + g_setup[i]; }
+
+int find_key(const string&in key) {
+	for (int i = 0; i < joke_count(); i++) if (joke_key(i) == key) return i;
+	return -1;
+}
+
+bool cat_allowed(Category@ c) { return c.who != WHO_ADULT || g_grownups; }
+bool joke_allowed(int i) { return cat_allowed(cat_of(i)); }
+
+// ---- How a joke is told ----
+// Each joke is told in steps. Enter goes to the next step. The last step of
+// a joke with a punchline is the punchline.
+
+class Step {
+	string[] lines;
+	bool punch = false;
+	string spoken() {
+		string s = "";
+		for (uint i = 0; i < lines.length(); i++) s += (i > 0 ? " " : "") + lines[i];
+		return s;
+	}
+}
+
+Step@[]@ joke_steps(int i) {
+	Step@[] steps;
+	if (is_knock(i)) {
+		string name = g_setup[i];
+		Step a;
+		a.lines.insert_last("Knock knock!");
+		steps.insert_last(a);
+		Step b;
+		b.lines.insert_last("Who's there?");
+		b.lines.insert_last(name + ".");
+		steps.insert_last(b);
+		Step c;
+		c.lines.insert_last(name + " who?");
+		c.lines.insert_last(g_punch[i]);
+		c.punch = true;
+		steps.insert_last(c);
+		return steps;
+	}
+	Step a;
+	a.lines.insert_last(g_setup[i]);
+	steps.insert_last(a);
+	if (!g_punch[i].empty()) {
+		Step b;
+		b.lines.insert_last(g_punch[i]);
+		b.punch = true;
+		steps.insert_last(b);
+	}
+	return steps;
+}
+
+// The whole joke as one piece of text, for copying and for search.
+string joke_text(int i) {
+	Step@[]@ steps = joke_steps(i);
+	string s = "";
+	for (uint k = 0; k < steps.length(); k++) s += (k > 0 ? " " : "") + steps[k].spoken();
+	return s;
+}
+
+// ---- Heard and favorites ----
+
+bool heard(int i) { return g_heard.exists(joke_key(i)); }
+
+void mark_heard(int i) {
+	if (heard(i)) return;
+	g_heard.set(joke_key(i), true);
+	save_heard();
+}
+
+int heard_in(Category@ c) {
+	int n = 0;
+	for (uint k = 0; k < c.jokes.length(); k++) if (heard(c.jokes[k])) n++;
+	return n;
+}
+
+int heard_total() {
+	int n = 0;
+	for (int i = 0; i < joke_count(); i++) if (joke_allowed(i) && heard(i)) n++;
+	return n;
+}
+
+int allowed_total() {
+	int n = 0;
+	for (int i = 0; i < joke_count(); i++) if (joke_allowed(i)) n++;
+	return n;
+}
+
+bool is_fav(int i) { return g_favs.find(joke_key(i)) >= 0; }
+
+// Adds or takes away a favorite; returns true if it is a favorite now.
+bool toggle_fav(int i) {
+	int at = g_favs.find(joke_key(i));
+	if (at >= 0) g_favs.remove_at(at);
+	else g_favs.insert_last(joke_key(i));
+	save_favs();
+	return at < 0;
+}
+
+// Favorites you can see now (grown-up ones are hidden while they are off).
+int[]@ fav_jokes() {
+	int[] res;
+	for (uint k = 0; k < g_favs.length(); k++) {
+		int i = find_key(g_favs[k]);
+		if (i >= 0 && joke_allowed(i)) res.insert_last(i);
+	}
+	return res;
+}
+
+// ---- Lists of jokes ----
+
+int[]@ jokes_for(int who) {
+	int[] res;
+	for (uint c = 0; c < g_cats.length(); c++) {
+		if (g_cats[c].who != who) continue;
+		for (uint k = 0; k < g_cats[c].jokes.length(); k++) res.insert_last(g_cats[c].jokes[k]);
+	}
+	return res;
+}
+
+int[]@ all_allowed() {
+	int[] res;
+	for (int i = 0; i < joke_count(); i++) if (joke_allowed(i)) res.insert_last(i);
+	return res;
+}
+
+void shuffle(int[]@ list) {
+	for (int k = int(list.length()) - 1; k > 0; k--) {
+		int r = random(0, k);
+		int t = list[k];
+		list[k] = list[r];
+		list[r] = t;
+	}
+}
+
+// Jokes you haven't heard come first, each part shuffled.
+int[]@ mixed(int[]@ list) {
+	int[] fresh;
+	int[] old;
+	for (uint k = 0; k < list.length(); k++) {
+		if (heard(list[k])) old.insert_last(list[k]);
+		else fresh.insert_last(list[k]);
+	}
+	shuffle(fresh);
+	shuffle(old);
+	for (uint k = 0; k < old.length(); k++) fresh.insert_last(old[k]);
+	return fresh;
+}
+
+// Where to start in a category: the first joke you haven't heard.
+int first_unheard(int[]@ list) {
+	for (uint k = 0; k < list.length(); k++) if (!heard(list[k])) return k;
+	return 0;
+}
+
+// The joke of the day: the same for everyone on the same day, never a
+// grown-up joke, and it changes at midnight.
+int joke_of_day(int day) {
+	int[] safe;
+	for (int i = 0; i < joke_count(); i++) if (cat_of(i).who != WHO_ADULT) safe.insert_last(i);
+	uint h = uint(day) * 2654435761;
+	h ^= h >> 13;
+	h *= 2246822519;
+	h ^= h >> 16;
+	return safe[h % safe.length()];
+}
+
+// Every allowed joke that has all the words you typed, in any order.
+int[]@ search(const string&in what) {
+	int[] res;
+	string[]@ words = what.lower().trim_whitespace().split(" ");
+	for (int i = 0; i < joke_count(); i++) {
+		if (!joke_allowed(i)) continue;
+		string t = (joke_text(i) + " " + cat_of(i).name).lower();
+		bool ok = true;
+		for (uint w = 0; w < words.length(); w++) {
+			if (words[w].empty()) continue;
+			if (t.find(words[w]) < 0) {
+				ok = false;
+				break;
+			}
+		}
+		if (ok) res.insert_last(i);
+	}
+	return res;
+}
+
+// ---- Saving ----
+
+string g_folder;    // where heard.txt, favorites.txt and settings.cfg are kept
+
+string[]@ read_lines(const string&in path) {
+	string[] res;
+	if (!file_exists(path)) return res;
+	string[]@ ls = file_get_contents(path).split("\n");
+	for (uint k = 0; k < ls.length(); k++) {
+		string l = ls[k].trim_whitespace();
+		if (!l.empty()) res.insert_last(l);
+	}
+	return res;
+}
+
+void load_progress() {
+	g_heard.delete_all();
+	string[]@ h = read_lines(g_folder + "/heard.txt");
+	for (uint k = 0; k < h.length(); k++) g_heard.set(h[k], true);
+	g_favs = read_lines(g_folder + "/favorites.txt");
+}
+
+void save_heard() {
+	string[]@ keys = g_heard.get_keys();
+	keys.sort_ascending();
+	file_put_contents(g_folder + "/heard.txt", join(keys, "\n") + "\n");
+}
+
+void save_favs() {
+	file_put_contents(g_folder + "/favorites.txt", join(g_favs, "\n") + "\n");
+}
+
+void forget_heard() {
+	g_heard.delete_all();
+	save_heard();
+}

@@ -1,0 +1,59 @@
+// Sona Jokebook: small helpers every part uses. Sounds, keys and waiting.
+
+sound@[] g_shots;
+
+void clean_shots() {
+	for (int i = int(g_shots.length()) - 1; i >= 0; i--) {
+		if (!g_shots[i].playing) {
+			g_shots[i].close();
+			g_shots.remove_at(i);
+		}
+	}
+	while (g_shots.length() > 16) {
+		g_shots[0].close();
+		g_shots.remove_at(0);
+	}
+}
+
+// Plays a sound once. pan: -100 left to 100 right. vol: 0 is full, lower is softer.
+sound@ sfx(const string&in name, float pan = 0, float vol = 0) {
+	sound s;
+	if (!s.load("sounds/" + name + ".wav")) return s;
+	s.pan = pan;
+	s.volume = vol;
+	s.play();
+	g_shots.insert_last(s);
+	clean_shots();
+	return s;
+}
+
+void stop_sounds() {
+	for (uint i = 0; i < g_shots.length(); i++) g_shots[i].close();
+	g_shots.resize(0);
+}
+
+void clear_keys() {
+	wait(20);
+	touch_release_simulated_keys();
+	g_click_ready = false;
+}
+
+bool enter_pressed() {
+	return key_pressed(KEY_RETURN) || key_pressed(KEY_NUMPAD_ENTER) || key_pressed(KEY_SPACE);
+}
+
+bool ctrl_down() {
+	return key_down(KEY_LCTRL) || key_down(KEY_RCTRL);
+}
+
+// Today as a number that goes up by one each day (for the joke of the day).
+int today_number() {
+	calendar c;
+	return c.year * 372 + c.month * 31 + c.day;
+}
+
+string today_words() {
+	calendar c;
+	string[] months = {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
+	return months[c.month - 1] + " " + c.day + ", " + c.year;
+}
