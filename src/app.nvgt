@@ -9,7 +9,7 @@
 #include "joke_data.nvgt"
 #include "reader.nvgt"
 
-const string VERSION = "1.3.0";
+const string VERSION = "1.4.0";
 const string APP_NAME = "Jokes with Sona";
 
 int g_volume = 0;
@@ -142,8 +142,11 @@ string jokes_word(int n) { return n + (n == 1 ? " joke" : " jokes"); }
 
 // A simple typing field. Letters are spoken as you type, Backspace deletes,
 // Up reads it back, Enter is done, Escape cancels and gives "".
+bool g_text_cancelled = false;   // true when the last ask_text ended with Escape
+
 string ask_text(const string&in prompt, const string&in current = "") {
 	string text = current;
+	g_text_cancelled = false;
 	clear_keys();
 	get_characters();
 	say(prompt + (text.empty() ? "" : " It says: " + text + ".") + " Type, then press Enter. Escape cancels.", true);
@@ -178,6 +181,7 @@ string ask_text(const string&in prompt, const string&in current = "") {
 		}
 		if (key_pressed(KEY_ESCAPE) || key_pressed(KEY_AC_BACK)) {
 			say("Cancelled.", true);
+			g_text_cancelled = true;
 			clear_keys();
 			return "";
 		}
@@ -189,7 +193,7 @@ string ask_text(const string&in prompt, const string&in current = "") {
 // On a phone there is no keyboard, so Search offers topics to choose.
 string[] search_topics = {"dog", "cat", "cow", "chicken", "fish", "bear", "school", "teacher", "pizza", "cheese",
 	"banana", "Christmas", "Santa", "Halloween", "ghost", "doctor", "computer", "robot", "space", "music",
-	"baseball", "money", "wife", "bar", "birthday", "coffee", "math", "dinosaur", "pirate", "snowman", "redneck", "truck", "choir", "band", "drummer", "chord", "piano", "jazz", "country", "opera", "rock", "blues"};
+	"baseball", "money", "wife", "bar", "birthday", "coffee", "math", "dinosaur", "pirate", "snowman", "redneck", "truck", "choir", "band", "drummer", "chord", "piano", "jazz", "country", "opera", "rock", "blues", "turkey", "Easter", "Valentine", "fireworks", "New Year", "pumpkin", "reindeer"};
 
 void search_menu() {
 	string what = "";
@@ -243,7 +247,7 @@ void category_menu(int who, const string&in title, const string&in intro) {
 
 void grownup_menu() {
 	if (!g_grownups) {
-		menu@ m = make_menu("Grown-up jokes are turned off. They're about marriage, dating, getting older, drinks at the bar and other adult humor, nothing too rude. They are for people 18 or older. Turn them on?" + nav_hint());
+		menu@ m = make_menu("Grown-up jokes are turned off. They're about marriage, dating, getting older, drinks at the bar, bedroom humor and other adult humor. Some jokes are about sex. They are for people 18 or older. Turn them on?" + nav_hint());
 		m.add_item("No, keep them off", "no");
 		m.add_item("Yes, I am 18 or older. Turn them on", "yes");
 		if (run_menu(m) != "yes") return;
@@ -272,6 +276,153 @@ void favorites() {
 		return;
 	}
 	tell_jokes(favs, 0, "My favorites");
+}
+
+// ---- My jokes ----
+
+
+string short_text(const string&in t) {
+	if (t.length() <= 60) return t;
+	return t.substr(0, 57) + "...";
+}
+
+// Asks who the joke is for. Returns 0 for everyone, 1 for grown-ups, -1 for Escape.
+int ask_who(bool now_grownup) {
+	menu@ m = make_menu("Who is this joke for?" + nav_hint());
+	m.add_item("Everyone: it shows with all the other jokes", "0");
+	m.add_item("Grown-ups only: it is hidden while grown-up jokes are off", "1");
+	m.set_focused_item(now_grownup ? 1 : 0, false);
+	m.focus_first_item = false;
+	string c = run_menu(m);
+	if (c.empty()) return -1;
+	return parse_int(c);
+}
+
+void add_joke_flow() {
+	if (system_is_mobile) {
+		say("Typing a joke needs a keyboard. Connect a keyboard to your phone, then try again.", true);
+		wait(800);
+	}
+	string setup = ask_text("Add a joke. Type the first part, the setup. For a one-liner, type the whole joke.");
+	if (setup.empty()) return;
+	if (find_setup(tidy_text(setup)) >= 0) {
+		sfx("menu_edge");
+		say("That joke is already in the book.", true);
+		wait(1500);
+		return;
+	}
+	string punch = ask_text("Now type the punchline. For a one-liner, leave it empty and press Enter.");
+	if (g_text_cancelled) return;
+	int who = ask_who(false);
+	if (who < 0) {
+		say("Cancelled. The joke was not saved.", true);
+		wait(1200);
+		return;
+	}
+	if (!add_my_joke(setup, punch, who == 1)) {
+		say("That joke could not be saved.", true);
+		wait(1500);
+		return;
+	}
+	sfx("saved");
+	string where = who == 1 && !g_grownups ? " It is a grown-up joke, so you hear it when grown-up jokes are on." : "";
+	say("Saved in My jokes." + where, true);
+	wait(1500);
+}
+
+void edit_joke_flow(int k) {
+	while (k >= 0 && k < int(g_mine.length())) {
+		MyJoke@ mj = g_mine[k];
+		menu@ m = make_menu("Your joke: " + mj.setup + (mj.punch.empty() ? "" : " " + mj.punch) + nav_hint());
+		m.add_item("Change the setup: " + mj.setup, "setup");
+		m.add_item("Change the punchline: " + (mj.punch.empty() ? "none, it's a one-liner" : mj.punch), "punch");
+		m.add_item("Who it's for: " + (mj.grownup ? "grown-ups only" : "everyone"), "who");
+		m.add_item("Delete this joke", "delete");
+		m.add_item("Go back", "back");
+		string c = run_menu(m);
+		if (c.empty() || c == "back") return;
+		if (c == "setup") {
+			string t = tidy_text(ask_text("Change the setup.", mj.setup));
+			if (t.empty()) continue;
+			int there = find_setup(t);
+			if (there >= 0 && there != my_joke_index(k)) {
+				sfx("menu_edge");
+				say("That joke is already in the book.", true);
+				wait(1500);
+				continue;
+			}
+			mj.setup = t;
+		} else if (c == "punch") {
+			string t = ask_text("Change the punchline. Delete it all for a one-liner.", mj.punch);
+			if (g_text_cancelled) continue;
+			mj.punch = tidy_text(t);
+		} else if (c == "who") {
+			int w = ask_who(mj.grownup);
+			if (w < 0) continue;
+			mj.grownup = w == 1;
+		} else if (c == "delete") {
+			menu@ q = make_menu("Delete this joke? " + mj.setup + nav_hint());
+			q.add_item("No, keep it", "no");
+			q.add_item("Yes, delete it", "yes");
+			if (run_menu(q) == "yes") {
+				delete_my_joke(k);
+				say("Deleted.", true);
+				wait(800);
+				return;
+			}
+			continue;
+		}
+		save_my_jokes();
+		sfx("saved");
+		say("Saved.", true);
+	}
+}
+
+void change_jokes_menu() {
+	while (true) {
+		if (g_mine.length() == 0) {
+			say("You have no jokes of your own yet.", true);
+			wait(1200);
+			return;
+		}
+		menu@ m = make_menu("Choose a joke to change or delete." + nav_hint());
+		for (uint k = 0; k < g_mine.length(); k++) {
+			if (g_mine[k].grownup && !g_grownups) continue;
+			m.add_item(short_text(g_mine[k].setup) + (g_mine[k].grownup ? ", grown-ups only" : ""), "" + k);
+		}
+		int hidden = 0;
+		for (uint k = 0; k < g_mine.length(); k++) if (g_mine[k].grownup && !g_grownups) hidden++;
+		if (hidden > 0) m.add_item(jokes_word(hidden) + " for grown-ups are hidden. Turn on grown-up jokes in Settings to see them.", "hidden");
+		m.add_item("Go back", "back");
+		string c = run_menu(m);
+		if (c.empty() || c == "back") return;
+		if (c == "hidden") continue;
+		edit_joke_flow(parse_int(c));
+	}
+}
+
+void my_jokes_menu() {
+	int focus = 0;
+	while (true) {
+		int[]@ list = my_jokes_list();
+		menu@ m = make_menu("My jokes: jokes you type in yourself. They are saved on this computer, and they come up in Tell me a joke and Search too." + nav_hint());
+		m.add_item("Hear my jokes: " + (list.length() == 0 ? "none yet" : jokes_word(list.length())), "hear");
+		m.add_item(system_is_mobile ? "Add a joke, needs a keyboard" : "Add a joke", "add");
+		m.add_item("Change or delete one of my jokes", "change");
+		m.add_item("Go back", "back");
+		m.set_focused_item(focus, false);
+		m.focus_first_item = false;
+		string c = run_menu(m);
+		if (c.empty() || c == "back") return;
+		focus = m.focused_item;
+		if (c == "hear") {
+			if (list.length() == 0) {
+				say(g_mine.length() == 0 ? "You have no jokes of your own yet. Choose Add a joke." : "Your jokes are all for grown-ups. Turn on grown-up jokes in Settings to hear them.", true);
+				wait(1800);
+			} else tell_jokes(list, 0, "My jokes");
+		} else if (c == "add") add_joke_flow();
+		else if (c == "change") change_jokes_menu();
+	}
 }
 
 // ---- Settings and help ----
@@ -340,6 +491,7 @@ void help_menu() {
 		"Riddles wait for you to think: say your guess out loud, then press Enter for the answer.",
 		"After a punchline you hear a rimshot, ba-dum-tss. Turn it off in Settings. Settings can also give the punchline by itself after a short pause.",
 		"My favorites: every joke you marked with F, in the order you added them.",
+		"My jokes: type in jokes of your own. Add a joke asks for the setup, then the punchline. Leave the punchline empty for a one-liner. Then choose if it is for everyone or for grown-ups only. Your jokes come up in Tell me a joke and Search too, and you can change or delete them. Ctrl+V pastes while you type.",
 		"Search: type a word, like pizza or teacher, and hear every joke with it. On a phone, choose a topic instead.",
 		"In any menu, S says how many jokes you have heard. Settings, Start fresh, forgets which jokes you've heard.",
 		"With a mouse or touch screen: click or tap a menu item to choose it, and the buttons under a joke: Punchline or Next joke, Joke before, Hear again, Favorite, and Go back.",
@@ -367,9 +519,11 @@ void main_menu() {
 		m.add_item("Joke of the day for " + today_words(), "today");
 		m.add_item("Jokes for kids: " + jokes_word(kids) + ". Knock-knock, animals, school, food, riddles, holidays", "kids");
 		m.add_item("Jokes for everyone: " + jokes_word(family) + ". Dad jokes, one-liners, country and redneck jokes, musicians, drummers, piano, bands and choirs, every kind of music, science, computers, work, doctors, sports, words and money", "family");
-		m.add_item("Grown-up jokes: " + jokes_word(adult) + (g_grownups ? ". Marriage, getting older, the bar and more" : ". Off, for adults 18 and older"), "adult");
+		m.add_item("Grown-up jokes: " + jokes_word(adult) + (g_grownups ? ". Marriage, getting older, the bar, bedroom humor and more" : ". Off, for adults 18 and older"), "adult");
 		int favs = int(fav_jokes().length());
 		m.add_item("My favorites: " + (favs == 0 ? "none yet" : jokes_word(favs)), "favs");
+		int mine = int(my_jokes_list().length());
+		m.add_item("My jokes: add your own jokes. " + (mine == 0 ? "None yet" : jokes_word(mine)), "mine");
 		m.add_item(system_is_mobile ? "Search by topic" : "Search the jokes", "search");
 		m.add_item("Settings", "settings");
 		m.add_item("How to use", "help");
@@ -395,6 +549,7 @@ void main_menu() {
 		else if (ch == "family") category_menu(WHO_FAMILY, "Jokes for everyone", "Jokes for everyone: the whole family, a little older.");
 		else if (ch == "adult") grownup_menu();
 		else if (ch == "favs") favorites();
+		else if (ch == "mine") my_jokes_menu();
 		else if (ch == "search") search_menu();
 		else if (ch == "settings") settings_menu();
 		else if (ch == "help") help_menu();

@@ -26,7 +26,7 @@ void main() {
 
 	check(joke_count() == JOKES_MADE, "joke count " + joke_count() + " matches " + JOKES_MADE);
 	check(joke_count() >= 800, "at least 800 jokes, found " + joke_count());
-	check(g_cats.length() == 21, "21 categories, found " + g_cats.length());
+	check(g_cats.length() == 22, "22 categories, found " + g_cats.length());
 	int[] per_who = {0, 0, 0};
 	for (uint c = 0; c < g_cats.length(); c++) {
 		Category@ cat = g_cats[c];
@@ -138,6 +138,46 @@ void main() {
 
 	// The text never has leftover curly quotes or double spaces.
 	for (int i = 0; i < joke_count(); i++) check(joke_text(i).find("  ") < 0, "double space in " + g_setup[i]);
+
+	// My jokes: added, saved, read back, changed, hidden and deleted.
+	file_delete(g_folder + "/my_jokes.txt");
+	int book = joke_count();
+	load_my_jokes();
+	check(joke_count() == book, "no jokes of your own at first");
+	check(my_jokes_list().length() == 0, "My jokes is empty at first");
+	check(add_my_joke("Why did the test pass?", "It studied | hard.", false), "add a joke");
+	check(add_my_joke("My cat is my boss.", "", false), "add a one-liner");
+	check(add_my_joke("A grown-up test joke walks in.", "Nobody laughs.", true), "add a grown-up joke");
+	check(!add_my_joke("why did the test pass?", "Again.", false), "the same joke twice is refused");
+	check(!add_my_joke("A horse walks into a bar.", "x", false), "a joke already in the book is refused");
+	check(!add_my_joke("   ", "x", false), "an empty joke is refused");
+	check(joke_count() == book + 3, "three jokes of your own");
+	g_grownups = false;
+	check(my_jokes_list().length() == 2, "the grown-up one is hidden when off");
+	g_grownups = true;
+	check(my_jokes_list().length() == 3, "all three when on");
+	g_grownups = false;
+	int mine = my_joke_index(0);
+	check(mine >= 0 && g_punch[mine] == "It studied / hard.", "a | becomes /: " + (mine >= 0 ? g_punch[mine] : ""));
+	check(search("studied").find(mine) >= 0, "search finds your joke");
+	check(all_allowed().find(mine) >= 0, "Tell me a joke has your joke");
+	check(joke_steps(my_joke_index(1)).length() == 1, "a one-liner is told in one step");
+	check(search("grown-up test joke").length() == 0, "search hides your grown-up joke when off");
+	for (int d = 0; d < 400; d++) check(cat_of(joke_of_day(d)).who <= WHO_FAMILY, "your joke is never the joke of the day");
+	toggle_fav(mine);
+	check(fav_jokes().find(mine) >= 0, "your joke can be a favorite");
+	g_setup.resize(book); g_punch.resize(book); g_cat_of.resize(book);
+	load_my_jokes();
+	check(joke_count() == book + 3, "your jokes are read back from the file");
+	check(g_mine[2].grownup && g_mine[2].punch == "Nobody laughs.", "a grown-up joke is read back");
+	check(fav_jokes().find(my_joke_index(0)) >= 0, "the favorite is still there");
+	g_mine[1].punch = "And I work for treats.";
+	save_my_jokes();
+	check(joke_steps(my_joke_index(1)).length() == 2, "a changed punchline is told");
+	delete_my_joke(0);
+	check(joke_count() == book + 2 && g_mine[0].setup == "My cat is my boss.", "delete a joke");
+	for (int i = 0; i < book; i++) if (cat_of(i).who >= WHO_MINE) { check(false, "the book's jokes moved"); break; }
+	file_delete(g_folder + "/my_jokes.txt");
 
 	file_delete(g_folder + "/heard.txt");
 	file_delete(g_folder + "/favorites.txt");

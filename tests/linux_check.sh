@@ -4,7 +4,8 @@
 # stand-in for Linda. Nothing reaches your screen, speakers or the screen
 # reader you are using.
 # It hears random jokes with punchlines, adds a favorite, hears the joke of
-# the day, a knock-knock joke, searches, turns on grown-up jokes, and quits.
+# the day, a knock-knock joke, turns on grown-up jokes, types in a joke of
+# its own in My jokes, searches, and quits.
 # Pictures go to tests/shots/.
 # Run: nix-shell -p 'python3.withPackages(p:[p.pygobject3])' dbus xvfb pulseaudio xdotool imagemagick --run tests/linux_check.sh
 # It tests result/bin/jokes-with-sona, so run nix-build first.
@@ -66,6 +67,16 @@ import -window root "$SHOTS/6-grownup.png"
 k Escape; sleep 1.5; k Escape; sleep 1.5
 k Down Return; sleep 2                               # My favorites
 k Escape; sleep 1.5
+k Down Return; sleep 2                               # My jokes
+k Down Return; sleep 3                               # Add a joke
+xdotool type --delay 90 "Why did the robot cross the road"; sleep 0.5; k Return; sleep 2
+xdotool type --delay 90 "To get a byte"; sleep 0.5; k Return; sleep 2
+k Return; sleep 2.5                                  # for everyone
+import -window root "$SHOTS/8-my-joke-saved.png"
+k Up Return; sleep 3                                 # Hear my jokes
+k Return; sleep 2.5                                  # its punchline
+import -window root "$SHOTS/9-my-joke.png"
+k Escape; sleep 1.5; k Escape; sleep 1.5
 k Down Return; sleep 2                               # Search
 xdotool type --delay 90 "pizza"; sleep 0.5; k Return; sleep 3
 import -window root "$SHOTS/7-search.png"
@@ -77,7 +88,7 @@ echo "--- spoken (last 30)"; tail -n 30 "$LOG"
 echo "--- app log"; tail -5 "$T/app.log"
 D=$XDG_DATA_HOME/SonaGroop/JokesWithSona
 grep -q "because everyone needs a laugh" "$LOG" || { echo "MISSING: welcome motto"; fail=1; }
-grep -q "1114 jokes" "$LOG" || { echo "MISSING: welcome"; fail=1; }
+grep -q "1196 jokes" "$LOG" || { echo "MISSING: welcome"; fail=1; }
 grep -q "Random jokes" "$LOG" || { echo "MISSING: random jokes"; fail=1; }
 grep -q "Added to your favorites" "$LOG" || { echo "MISSING: favorite"; fail=1; }
 grep -q "Joke [0-9]* of [0-9]*" "$LOG" || { echo "MISSING: which joke"; fail=1; }
@@ -88,6 +99,9 @@ grep -q " who? " "$LOG" || { echo "MISSING: knock-knock punchline"; fail=1; }
 grep -q "Grown-up jokes are on" "$LOG" || { echo "MISSING: grown-up jokes turned on"; fail=1; }
 grep -q "Jokes with pizza" "$LOG" || { echo "MISSING: search"; fail=1; }
 grep -q "Thanks for laughing" "$LOG" || { echo "MISSING: goodbye"; fail=1; }
+grep -q "Saved in My jokes" "$LOG" || { echo "MISSING: my joke saved"; fail=1; }
+grep -q "To get a byte" "$LOG" || { echo "MISSING: my joke told"; fail=1; }
+grep -q "^0 | Why did the robot cross the road | To get a byte$" "$D/my_jokes.txt" 2>/dev/null || { echo "MISSING: my_jokes.txt"; fail=1; }
 [ -s "$D/favorites.txt" ] || { echo "MISSING: saved favorite"; fail=1; }
 [ -s "$D/heard.txt" ] || { echo "MISSING: saved heard jokes"; fail=1; }
 grep -q "grownups=1" "$D/settings.cfg" 2>/dev/null || { echo "MISSING: saved grown-up setting"; fail=1; }
