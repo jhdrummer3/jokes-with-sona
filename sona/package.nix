@@ -19,7 +19,7 @@ in stdenv.mkDerivation {
   inherit version;
   src = if bundle != null then bundle else fetchurl {
     url = "https://github.com/sona-groop/jokes-with-sona/releases/download/v${version}/JokesWithSona-Linux.tar.gz";
-    hash = "sha256-fcnyBmeRmc38HD5dxT1TmEG/ikxL9EYVPNp801XftCQ=";
+    hash = "sha256-/wQXfAmJ8vTA2oyvjGtkHEmjycMRwzit1R8jt5BvozI=";
   };
   sourceRoot = ".";
   nativeBuildInputs = [ makeWrapper ];
